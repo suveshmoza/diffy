@@ -14,6 +14,8 @@ export function ReviewCommentBody({
   body,
   pullRequestRef,
   suggestionComment,
+  suggestionOriginal,
+  suggestionPath,
   emptyMessage = 'Nothing to preview',
   className,
 }: ReviewCommentBodyProps) {
@@ -21,20 +23,20 @@ export function ReviewCommentBody({
 
   if (!trimmed) {
     return (
-      <p
-        className={cn(
-          'mt-1 min-w-0 text-sm leading-relaxed text-muted-foreground italic',
-          className,
-        )}
-      >
+      <p className={cn('gprv-review-text mt-1 min-w-0 text-muted-foreground italic', className)}>
         {emptyMessage}
       </p>
     );
   }
 
   return (
-    <div className={cn('mt-1 min-w-0 text-sm leading-relaxed text-foreground', className)}>
-      {renderGitHubCommentBody(body, { pullRequestRef, suggestionComment })}
+    <div className={cn('gprv-review-text mt-1 min-w-0 text-foreground', className)}>
+      {renderGitHubCommentBody(body, {
+        pullRequestRef,
+        suggestionComment,
+        suggestionOriginal,
+        suggestionPath,
+      })}
     </div>
   );
 }

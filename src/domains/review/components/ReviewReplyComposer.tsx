@@ -1,10 +1,10 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { IconReply } from '@pierre/icons';
+import { useCallback, useMemo } from 'react';
 
 import type { GitHubPullRequestRef, GitHubPullRequestReviewComment } from '@/domains/github/api';
 import { useGitHubAuth } from '@/domains/github/auth/GitHubAuthProvider';
 import { createReviewCommentReply } from '@/domains/github/review-write';
 import { useCommentSubmit } from '@/domains/review/hooks/useCommentSubmit';
-import { cn } from '@/shared/utils';
 
 import { ReviewComposerActions } from './review-composer/ReviewComposerActions';
 import { ReviewComposerAuthor } from './review-composer/ReviewComposerAuthor';
@@ -15,22 +15,25 @@ import { ReviewMarkdownComposer } from './ReviewMarkdownComposer';
 type ReviewReplyComposerProps = {
   pullRequestRef: GitHubPullRequestRef;
   inReplyToId: number;
-  nested?: boolean;
+  body: string;
+  quoteVersion: number;
+  onBodyChange: (body: string) => void;
   onCancel: () => void;
+  onDiscard: () => void;
   onSuccess: (comment: GitHubPullRequestReviewComment) => void;
 };
 
 export function ReviewReplyComposer({
   pullRequestRef,
   inReplyToId,
-  nested = false,
+  body,
+  quoteVersion,
+  onBodyChange,
   onCancel,
+  onDiscard,
   onSuccess,
 }: ReviewReplyComposerProps) {
   const { hasToken } = useGitHubAuth();
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const [body, setBody] = useState('');
-
   const validate = useMemo(
     () =>
       createComposerValidator({
@@ -54,21 +57,21 @@ export function ReviewReplyComposer({
   const handleBodyChange = useCallback(
     (nextBody: string) => {
       reset();
-      setBody(nextBody);
+      onBodyChange(nextBody);
     },
-    [reset],
+    [onBodyChange, reset],
   );
 
   return (
     <ReviewComposerForm
-      className={cn('mt-2 max-w-full min-w-0', nested ? 'ml-0' : 'ml-8')}
+      className='min-w-0'
       onSubmit={onSubmit}
       onCancel={onCancel}
     >
       <ReviewComposerAuthor>
         <div className='mt-2 block w-full'>
           <ReviewMarkdownComposer
-            ref={textareaRef}
+            key={quoteVersion}
             value={body}
             onChange={handleBodyChange}
             placeholder='Leave a reply'
@@ -84,9 +87,18 @@ export function ReviewReplyComposer({
           errorId={errorId}
           tokenHint={hasToken ? null : 'Add a GitHub token in the diffy popup to reply.'}
           isSubmitting={isSubmitting}
-          submitLabel='Reply'
+          submitLabel={
+            <>
+              <IconReply
+                className='size-4'
+                aria-hidden='true'
+              />
+              Reply
+            </>
+          }
           submittingLabel='Posting…'
           onCancel={onCancel}
+          onDiscard={body ? onDiscard : undefined}
         />
       </ReviewComposerAuthor>
     </ReviewComposerForm>

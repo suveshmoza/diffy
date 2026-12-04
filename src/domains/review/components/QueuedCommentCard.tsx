@@ -84,13 +84,13 @@ export function QueuedCommentCard({ queuedId, itemId, body, range }: QueuedComme
         onMouseEnter={onHighlight}
         onMouseLeave={onClearHighlight}
       >
-        <p className='mb-2.5 text-xs font-semibold text-foreground/65'>
+        <p className='gprv-review-meta mb-2.5 font-medium text-muted-foreground'>
           {formatSelectedLineRangeLabel(range)}
         </p>
         <div className='mb-1.5 flex items-center justify-between'>
           <Badge
             variant='secondary'
-            className='h-auto px-1.5 py-0.5 text-[11px] font-bold tracking-wide uppercase'
+            className='gprv-review-meta h-auto px-1.5 py-0.5 font-medium'
           >
             Queued
           </Badge>
@@ -99,7 +99,7 @@ export function QueuedCommentCard({ queuedId, itemId, body, range }: QueuedComme
               <Button
                 type='button'
                 variant='ghost'
-                size='xs'
+                className='gprv-review-text'
                 onClick={startEdit}
                 aria-label='Edit queued comment'
                 title='Edit queued comment'
@@ -109,7 +109,7 @@ export function QueuedCommentCard({ queuedId, itemId, body, range }: QueuedComme
               <Button
                 type='button'
                 variant='ghost'
-                size='xs'
+                className='gprv-review-text'
                 onClick={onRemove}
                 aria-label='Delete queued comment'
                 title='Delete queued comment'
@@ -132,14 +132,14 @@ export function QueuedCommentCard({ queuedId, itemId, body, range }: QueuedComme
               <Button
                 type='button'
                 variant='outline'
-                size='sm'
+                className='gprv-review-text'
                 onClick={() => setIsEditing(false)}
               >
                 Cancel
               </Button>
               <Button
                 type='button'
-                size='sm'
+                className='gprv-review-text'
                 onClick={save}
                 disabled={!draft.trim()}
               >

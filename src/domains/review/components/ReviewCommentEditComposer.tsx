@@ -3,6 +3,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GitHubPullRequestReviewComment } from '@/domains/github/api';
 import { useGitHubAuth } from '@/domains/github/auth/GitHubAuthProvider';
 import { useCommentSubmit } from '@/domains/review/hooks/useCommentSubmit';
+import { useReview } from '@/domains/review/providers/ReviewContext';
+import {
+  getCommentDraftKey,
+  readLocalReviewDraft,
+  writeLocalReviewDraft,
+} from '@/domains/review/state/review-session';
 
 import { ReviewComposerActions } from './review-composer/ReviewComposerActions';
 import { ReviewComposerForm } from './review-composer/ReviewComposerForm';
@@ -23,8 +29,20 @@ export function ReviewCommentEditComposer({
   onSave,
 }: ReviewCommentEditComposerProps) {
   const { hasToken } = useGitHubAuth();
+  const {
+    meta: { pullRequestRef },
+  } = useReview();
+  const draftKey = getCommentDraftKey(pullRequestRef, 'edit', comment.id);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const [body, setBody] = useState(comment.body);
+  const [body, setBody] = useState(() => {
+    try {
+      const saved: unknown = JSON.parse(readLocalReviewDraft(draftKey) || 'null');
+      if (typeof saved === 'string') return saved;
+    } catch {
+      // Start from the posted comment when the saved edit cannot be read.
+    }
+    return comment.body;
+  });
 
   useEffect(() => {
     const textarea = textareaRef.current;
@@ -47,15 +65,19 @@ export function ReviewCommentEditComposer({
   const { error, errorId, isSubmitting, onSubmit, reset } = useCommentSubmit({
     body,
     validate,
-    submit: onSave,
+    submit: async (value) => {
+      await onSave(value);
+      writeLocalReviewDraft(draftKey, '');
+    },
   });
 
   const handleBodyChange = useCallback(
     (nextBody: string) => {
       reset();
       setBody(nextBody);
+      writeLocalReviewDraft(draftKey, nextBody === comment.body ? '' : JSON.stringify(nextBody));
     },
-    [reset],
+    [comment.body, draftKey, reset],
   );
 
   return (
@@ -86,6 +108,16 @@ export function ReviewCommentEditComposer({
         submitLabel='Save'
         submittingLabel='Saving…'
         onCancel={onCancel}
+        onDiscard={
+          body === comment.body
+            ? undefined
+            : () => {
+                if (window.confirm('Discard this edit draft?')) {
+                  writeLocalReviewDraft(draftKey, '');
+                  onCancel();
+                }
+              }
+        }
         hintSpacing={false}
       />
     </ReviewComposerForm>

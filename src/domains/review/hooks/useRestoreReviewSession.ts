@@ -11,6 +11,7 @@ import { getReviewSession, type PersistedReviewDraft } from '@/domains/review/st
 
 type UseRestoreReviewSessionParams = {
   ref: GitHubPullRequestRef;
+  headSha: string;
   viewerRef: RefObject<CodeViewHandle<ReviewAnnotationMetadata, undefined> | null>;
   codeViewItems: CodeViewItemsResult | null;
   isCodeViewMounted: boolean;
@@ -45,6 +46,7 @@ function hashReviewSessionContent(
 /** Re-apply draft + queued annotations after overlay close/reopen or CodeView remount. */
 export function useRestoreReviewSession({
   ref,
+  headSha,
   viewerRef,
   codeViewItems,
   isCodeViewMounted,
@@ -64,20 +66,21 @@ export function useRestoreReviewSession({
     }
 
     const session = getReviewSession(ref);
-    const contentHash = hashReviewSessionContent(session.drafts, session.queue);
+    const drafts = session.drafts.filter((draft) => !draft.headSha || draft.headSha === headSha);
+    const contentHash = hashReviewSessionContent(drafts, session.queue);
     const restoreKey = `${ref.owner}/${ref.repo}#${ref.pullNumber}@${codeViewInstanceKey}#${contentHash}`;
 
     if (restoredForKey.current === restoreKey) {
       return;
     }
 
-    if (session.drafts.length === 0 && session.queue.length === 0) {
+    if (drafts.length === 0 && session.queue.length === 0) {
       restoredForKey.current = restoreKey;
       return;
     }
 
     runCodeViewMutationPreservingScroll(viewer, () => {
-      for (const draft of session.drafts) {
+      for (const draft of drafts) {
         const item = viewer.getItem(draft.itemId);
         if (!item) {
           continue;
@@ -102,6 +105,7 @@ export function useRestoreReviewSession({
   }, [
     codeViewInstanceKey,
     codeViewItems,
+    headSha,
     isCodeViewMounted,
     ref,
     refreshCodeViewLayout,

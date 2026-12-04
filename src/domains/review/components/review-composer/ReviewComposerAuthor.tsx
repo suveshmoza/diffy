@@ -9,36 +9,33 @@ type ReviewComposerAuthorProps = {
 /** Avatar + login header shared by the comment and reply composers. */
 export function ReviewComposerAuthor({ children }: ReviewComposerAuthorProps) {
   const { viewerUser } = useGitHubAuth();
-  const initials = viewerUser?.login.slice(0, 1).toUpperCase() ?? '?';
-
   return (
-    <div className='flex w-full min-w-0 max-w-full items-start gap-2'>
-      <span
-        className='inline-flex size-4 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/15 text-[10px] font-bold text-primary'
-        aria-hidden='true'
-      >
-        {viewerUser?.avatar_url ? (
-          <img
-            src={viewerUser.avatar_url}
-            alt=''
-            width={16}
-            height={16}
-            loading='lazy'
-            decoding='async'
-            className='size-full object-cover'
-          />
-        ) : (
-          initials
-        )}
-      </span>
-      <div className='min-w-0 max-w-full flex-1'>
-        {viewerUser ? (
-          <div className='flex flex-wrap items-baseline gap-x-2 gap-y-0'>
-            <strong className='text-xs'>{viewerUser.login}</strong>
-          </div>
-        ) : null}
-        {children}
-      </div>
+    <div className='grid min-w-0'>
+      {viewerUser ? (
+        <div className='flex min-w-0 items-center gap-2'>
+          <span
+            className='gprv-review-meta grid size-6 shrink-0 place-items-center overflow-hidden rounded-full bg-muted font-semibold text-muted-foreground'
+            aria-hidden='true'
+          >
+            {viewerUser.avatar_url ? (
+              <img
+                src={viewerUser.avatar_url}
+                alt=''
+                width={24}
+                height={24}
+                loading='lazy'
+                className='size-full object-cover'
+              />
+            ) : (
+              viewerUser.login.slice(0, 1).toUpperCase()
+            )}
+          </span>
+          <strong className='gprv-review-author [overflow-wrap:anywhere]'>
+            {viewerUser.login}
+          </strong>
+        </div>
+      ) : null}
+      {children}
     </div>
   );
 }

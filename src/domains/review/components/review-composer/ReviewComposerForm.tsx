@@ -20,22 +20,25 @@ export function ReviewComposerForm({
 }: ReviewComposerFormProps) {
   const handleKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
     event.stopPropagation();
+    if (event.defaultPrevented || event.nativeEvent.isComposing) return;
 
     if (event.key === 'Escape') {
       event.preventDefault();
-      onCancel();
+      if (!event.currentTarget.querySelector('[data-primary-submit]:disabled')) onCancel();
       return;
     }
 
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
       event.preventDefault();
-      event.currentTarget.requestSubmit();
+      const primary = event.currentTarget.querySelector<HTMLButtonElement>('[data-primary-submit]');
+      if (primary && !primary.disabled) event.currentTarget.requestSubmit(primary);
     }
   };
 
   return (
     <form
       className={className}
+      data-review-composer
       onSubmit={onSubmit}
       onKeyDown={handleKeyDown}
     >

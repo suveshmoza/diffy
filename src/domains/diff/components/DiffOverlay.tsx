@@ -71,18 +71,19 @@ import { QueuedCommentCard } from '@/domains/review/components/QueuedCommentCard
 import { ReviewCommentComposer } from '@/domains/review/components/ReviewCommentComposer';
 import { ReviewCommentThread } from '@/domains/review/components/ReviewCommentThread';
 import { ReviewDock } from '@/domains/review/components/ReviewDock';
+import { ReviewDraftRecovery } from '@/domains/review/components/ReviewDraftRecovery';
 import { useCodeViewReviewMutations } from '@/domains/review/hooks/useCodeViewReviewMutations';
 import { useRestoreReviewSession } from '@/domains/review/hooks/useRestoreReviewSession';
 import { useReviewQueue } from '@/domains/review/hooks/useReviewQueue';
 import { useViewedFiles } from '@/domains/review/hooks/useViewedFiles';
-import { bindReplySession } from '@/domains/review/model/reply-session';
 import { syncThreadAnnotations } from '@/domains/review/model/review-mutations';
+import { getSelectedCode } from '@/domains/review/model/selected-code';
 import { ReviewProvider, type ReviewContextValue } from '@/domains/review/providers/ReviewContext';
 import {
   ReviewQueueProvider,
   type ReviewQueueContextValue,
 } from '@/domains/review/providers/ReviewQueueContext';
-import { getReviewDraftBody, updateReviewDraftBody } from '@/domains/review/state/review-session';
+import { getReviewDraft, updateReviewDraftBody } from '@/domains/review/state/review-session';
 import { buildAnnotationThemeStyle } from '@/domains/theming/model/build-annotation-theme-style';
 import { diffyChromeMapping } from '@/domains/theming/model/diffy-chrome-mapping';
 import { useChromeThemeProps } from '@/domains/theming/providers/useChromeThemeProps';
@@ -201,15 +202,6 @@ export function DiffOverlay({
   }, [reviewCommentMaps.inlineByItemId]);
 
   usePrefetchImageDiffs(data);
-
-  useEffect(() => {
-    const modal = modalRef.current;
-    if (!modal) {
-      return;
-    }
-
-    return bindReplySession(modal);
-  }, []);
 
   useEffect(() => {
     let isCancelled = false;
@@ -361,6 +353,7 @@ export function DiffOverlay({
 
   useRestoreReviewSession({
     ref: data.ref,
+    headSha: data.pullRequest.head.sha,
     viewerRef,
     codeViewItems,
     isCodeViewMounted,
@@ -372,17 +365,16 @@ export function DiffOverlay({
     notificationError,
     setNotificationError,
     openDraftComposer,
-    handleReplyOpen,
-    handleReplyClose,
     handleReplySuccess,
     handleCommentDelete,
     handleCommentEdit,
     handleCancelDraft,
+    handleDraftVisibility,
     handleImmediateCommentSuccess,
     clearSelectionIfNoDrafts,
   } = useCodeViewReviewMutations({
     viewerRef,
-    modalRef,
+    headSha: data.pullRequest.head.sha,
     codeViewItems,
     pullRequestRef: data.ref,
     updateReviewComments,
@@ -462,6 +454,16 @@ export function DiffOverlay({
       if (event.key !== 'Escape') {
         return;
       }
+      const fromEditor = event
+        .composedPath()
+        .some(
+          (node) =>
+            node instanceof HTMLElement &&
+            node.matches(
+              '[data-review-composer], .gprv-comment-menu, [aria-haspopup="menu"][data-popup-open]',
+            ),
+        );
+      if (event.isComposing || fromEditor) return;
 
       if (lightboxImagePath) {
         event.preventDefault();
@@ -496,7 +498,11 @@ export function DiffOverlay({
       if (
         active instanceof HTMLElement &&
         modal.contains(active) &&
-        (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement)
+        (active instanceof HTMLInputElement ||
+          active instanceof HTMLTextAreaElement ||
+          active.closest(
+            '[data-review-composer], .gprv-comment-menu, [aria-haspopup="menu"][data-popup-open]',
+          ))
       ) {
         return;
       }
@@ -568,15 +574,27 @@ export function DiffOverlay({
     };
   }, [isCodeViewMounted]);
 
+  const jumpToReviewRange = useCallback(
+    (selection: import('@pierre/diffs').CodeViewLineSelection) => {
+      viewerRef.current?.scrollTo({
+        type: 'range',
+        ...selection,
+        align: 'center',
+        behavior: 'instant',
+      });
+      handleThreadHighlight(selection);
+    },
+    [handleThreadHighlight],
+  );
+
   const reviewContextValue = useMemo<ReviewContextValue>(
     () => ({
       actions: {
-        openReply: handleReplyOpen,
-        closeReply: handleReplyClose,
         submitReply: handleReplySuccess,
         deleteComment: handleCommentDelete,
         editComment: handleCommentEdit,
         highlightRange: handleThreadHighlight,
+        jumpToRange: jumpToReviewRange,
         clearHighlight: handleThreadHighlightClear,
       },
       meta: {
@@ -589,11 +607,10 @@ export function DiffOverlay({
       data.ref,
       handleCommentDelete,
       handleCommentEdit,
-      handleReplyClose,
-      handleReplyOpen,
       handleReplySuccess,
       handleThreadHighlight,
       handleThreadHighlightClear,
+      jumpToReviewRange,
     ],
   );
 
@@ -807,13 +824,22 @@ export function DiffOverlay({
       }
 
       if (metadata.kind === 'draft') {
+        const draft = getReviewDraft(data.ref, metadata.draftId);
         return (
           <ReviewCommentComposer
             key={metadata.draftId}
             path={path}
             range={metadata.range}
+            suggestionOriginal={
+              'hunks' in fileOrDiff ? getSelectedCode(fileOrDiff, metadata.range) : undefined
+            }
             isBatchMode={isBatchMode}
-            initialBody={getReviewDraftBody(data.ref, metadata.draftId)}
+            initialBody={draft?.body}
+            initiallyClosed={draft?.closed}
+            draftHeadSha={draft?.headSha}
+            onClosedChange={(closed) =>
+              handleDraftVisibility(item.id, metadata.draftId, metadata.range, closed)
+            }
             onBodyChange={(body) => updateReviewDraftBody(data.ref, metadata.draftId, body)}
             onCancel={() => handleCancelDraft(item.id, metadata.draftId, metadata.range)}
             onSuccess={(comment) =>
@@ -851,6 +877,7 @@ export function DiffOverlay({
       data.ref,
       displayPrefs.imageCheckerboard,
       handleCancelDraft,
+      handleDraftVisibility,
       handleExpandImage,
       handleImmediateCommentSuccess,
       handleQueueComment,
@@ -962,6 +989,10 @@ export function DiffOverlay({
             ) : null}
 
             <div className='flex min-h-0 flex-1 flex-col overflow-hidden'>
+              <ReviewDraftRecovery
+                pullRequestRef={data.ref}
+                headSha={data.pullRequest.head.sha}
+              />
               <GitHubAuthProvider>
                 <ReviewProvider value={reviewContextValue}>
                   {notificationError ? (

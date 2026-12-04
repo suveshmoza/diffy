@@ -1,8 +1,9 @@
-import { IconEye, IconPencil } from '@pierre/icons';
+import { IconCommentSuggest } from '@pierre/icons';
 import {
   forwardRef,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -10,7 +11,12 @@ import {
 } from 'react';
 
 import type { RenderGitHubCommentBodyOptions } from '@/domains/github/comments/markdown';
+import {
+  formatCommentMarkdown,
+  type CommentFormat,
+} from '@/domains/review/model/format-comment-markdown';
 import { useReviewOptional } from '@/domains/review/providers/ReviewContext';
+import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/utils';
 
 import { ReviewCommentBody } from './ReviewCommentBody';
@@ -21,26 +27,21 @@ const MODE_OPTIONS = [
   {
     value: 'write' as const,
     label: 'Write',
-    icon: <IconPencil size={16} />,
   },
   {
     value: 'preview' as const,
     label: 'Preview',
-    icon: <IconEye size={16} />,
   },
 ] as const;
 
-function modeToggleButtonClassName(isSelected: boolean, isFirst: boolean, isLast: boolean) {
+function modeToggleButtonClassName(isSelected: boolean) {
   return cn(
-    'inline-flex h-8 shrink-0 items-center justify-center gap-1.5 border border-input px-2.5 text-sm font-medium whitespace-nowrap transition-all outline-none',
-    'focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50',
+    'gprv-review-text inline-flex h-8 shrink-0 items-center justify-center rounded-md px-2.5 font-medium whitespace-nowrap transition-colors outline-none',
+    'focus-visible:ring-2 focus-visible:ring-ring',
     'disabled:pointer-events-none disabled:opacity-50',
-    isFirst && 'rounded-l-lg',
-    isLast && 'rounded-r-lg',
-    !isFirst && 'border-l-0',
     isSelected
-      ? 'bg-background text-foreground shadow-sm'
-      : 'bg-transparent text-foreground hover:bg-muted/70',
+      ? 'bg-muted text-foreground'
+      : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
   );
 }
 
@@ -71,6 +72,8 @@ export const ReviewMarkdownComposer = forwardRef(function ReviewMarkdownComposer
     'aria-describedby': ariaDescribedBy,
     pullRequestRef: pullRequestRefProp,
     suggestionComment,
+    suggestionOriginal,
+    suggestionPath,
   }: ReviewMarkdownComposerProps,
   ref: Ref<HTMLTextAreaElement>,
 ) {
@@ -94,6 +97,47 @@ export const ReviewMarkdownComposer = forwardRef(function ReviewMarkdownComposer
     setMode(next);
   }, []);
 
+  useLayoutEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea || mode !== 'write') return;
+    textarea.style.height = 'auto';
+    textarea.style.height = `${textarea.scrollHeight + 2}px`;
+  }, [mode, value]);
+
+  function formatSelection(format: CommentFormat) {
+    const textarea = textareaRef.current;
+    if (!textarea || disabled) return;
+    const next = formatCommentMarkdown(
+      value,
+      textarea.selectionStart,
+      textarea.selectionEnd,
+      format,
+      suggestionOriginal,
+    );
+    onChange(next.value);
+    requestAnimationFrame(() => {
+      textarea.focus({ preventScroll: true });
+      textarea.setSelectionRange(next.selectionStart, next.selectionEnd);
+    });
+  }
+
+  function handleEditorKeys(event: KeyboardEvent<HTMLTextAreaElement>) {
+    onKeyDown?.(event);
+    if (
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing ||
+      !(event.metaKey || event.ctrlKey) ||
+      event.altKey
+    )
+      return;
+    const key = event.key.toLowerCase();
+    const format = key === 'b' ? 'bold' : key === 'i' ? 'italic' : key === 'k' ? 'link' : null;
+    if (format) {
+      event.preventDefault();
+      formatSelection(format);
+    }
+  }
+
   useEffect(() => {
     if (mode !== 'write') {
       return;
@@ -102,14 +146,14 @@ export const ReviewMarkdownComposer = forwardRef(function ReviewMarkdownComposer
   }, [mode]);
 
   return (
-    <div className='grid gap-2'>
-      <div className='flex items-center'>
+    <div className='grid min-w-0 gap-2'>
+      <div className='flex flex-wrap items-center justify-between gap-2'>
         <div
           role='group'
           aria-label='Comment editor mode'
-          className='inline-flex w-fit rounded-lg'
+          className='inline-flex w-fit items-center gap-0.5'
         >
-          {MODE_OPTIONS.map((option, index) => {
+          {MODE_OPTIONS.map((option) => {
             const isSelected = mode === option.value;
             return (
               <button
@@ -117,36 +161,39 @@ export const ReviewMarkdownComposer = forwardRef(function ReviewMarkdownComposer
                 type='button'
                 aria-pressed={isSelected}
                 disabled={disabled}
-                title={option.label}
                 onClick={() => handleModeChange(option.value)}
-                className={modeToggleButtonClassName(
-                  isSelected,
-                  index === 0,
-                  index === MODE_OPTIONS.length - 1,
-                )}
+                className={modeToggleButtonClassName(isSelected)}
               >
-                <span className='inline-flex items-center gap-1.5'>
-                  <span
-                    className='inline-flex shrink-0'
-                    aria-hidden='true'
-                  >
-                    {option.icon}
-                  </span>
-                  <span>{option.label}</span>
-                </span>
+                {option.label}
               </button>
             );
           })}
         </div>
+        {mode === 'write' && suggestionOriginal !== undefined ? (
+          <Button
+            type='button'
+            variant='secondary'
+            className='gprv-review-text'
+            disabled={disabled}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => formatSelection('suggestion')}
+          >
+            <IconCommentSuggest
+              className='size-4'
+              aria-hidden='true'
+            />
+            Suggest changes
+          </Button>
+        ) : null}
       </div>
       {mode === 'write' ? (
         <textarea
           ref={setTextareaRef}
           id={id}
-          className='flex min-h-20 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50'
+          className='gprv-review-text flex max-h-80 min-h-20 w-full resize-none rounded-lg border border-input bg-transparent px-2.5 py-2 transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50'
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          onKeyDown={onKeyDown}
+          onKeyDown={handleEditorKeys}
           placeholder={placeholder}
           rows={rows}
           disabled={disabled}
@@ -155,11 +202,14 @@ export const ReviewMarkdownComposer = forwardRef(function ReviewMarkdownComposer
           aria-describedby={ariaDescribedBy}
         />
       ) : (
-        <div className='flex min-h-20 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm'>
+        <div className='gprv-review-text flex min-h-20 w-full rounded-lg border border-input bg-transparent px-2.5 py-2'>
           <ReviewCommentBody
             body={value}
             pullRequestRef={pullRequestRef}
             suggestionComment={suggestionComment}
+            suggestionOriginal={suggestionOriginal}
+            suggestionPath={suggestionPath}
+            className='mt-0'
           />
         </div>
       )}

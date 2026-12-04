@@ -11,7 +11,7 @@ type UseCommentSubmitOptions = {
   body: string;
   /** Returns a user-facing message that blocks submission, or null to proceed. */
   validate: (trimmedBody: string) => string | null;
-  submit: (trimmedBody: string) => void | Promise<void>;
+  submit: (trimmedBody: string, submitter: HTMLElement | null) => void | Promise<void>;
 };
 
 /**
@@ -44,6 +44,7 @@ export function useCommentSubmit({ body, validate, submit }: UseCommentSubmitOpt
       }
 
       const trimmedBody = body.trim();
+      const submitter = event.nativeEvent.submitter;
       const validationError = validate(trimmedBody);
       if (validationError) {
         setState({ status: 'error', message: validationError });
@@ -55,13 +56,16 @@ export function useCommentSubmit({ body, validate, submit }: UseCommentSubmitOpt
 
       void (async () => {
         try {
-          await submit(trimmedBody);
+          await submit(trimmedBody, submitter);
           if (isMountedRef.current) {
             setState({ status: 'idle' });
           }
         } catch (error: unknown) {
           if (isMountedRef.current) {
-            setState({ status: 'error', message: toErrorMessage(error) });
+            setState({
+              status: 'error',
+              message: `${toErrorMessage(error)} Your draft is still here.`,
+            });
           }
         } finally {
           isSubmittingRef.current = false;

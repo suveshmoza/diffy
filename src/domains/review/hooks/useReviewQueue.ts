@@ -26,7 +26,6 @@ import {
   updateQueuedAnnotationBody,
 } from '@/domains/review/model/review-mutations';
 import {
-  clearReviewSession,
   getReviewSession,
   removeReviewDraft,
   syncReviewQueue,
@@ -114,11 +113,11 @@ export function useReviewQueue({
           );
           viewer.updateItem(nextItem);
           removeReviewDraft(pullRequestRef, draftId);
-          setQueue((current) => {
-            const next = [...current, { queuedId, itemId, path, range, body }];
-            persistQueue(next, isBatchModeRef.current);
-            return next;
-          });
+          const next = [...queueRef.current, { queuedId, itemId, path, range, body }];
+          queueRef.current = next;
+          setQueue(next);
+          setIsBatchMode(true);
+          persistQueue(next, true);
         },
         () => {
           clearSelectionIfNoDrafts();
@@ -220,12 +219,13 @@ export function useReviewQueue({
       setQueue([]);
       setIsReviewDockExpanded(false);
       setIsBatchMode(false);
-      clearReviewSession(pullRequestRef);
+      persistQueue([], false);
       refreshCodeViewLayout();
     },
     [
       codeViewItems,
       headSha,
+      persistQueue,
       reviewComments,
       pullRequestRef,
       queue,
@@ -243,8 +243,8 @@ export function useReviewQueue({
 
     setQueue([]);
     setIsReviewDockExpanded(false);
-    clearReviewSession(pullRequestRef);
-  }, [pullRequestRef, queue, viewerRef]);
+    persistQueue([], isBatchModeRef.current);
+  }, [persistQueue, queue, viewerRef]);
 
   const handleStopReview = useCallback(() => {
     if (queue.length > 0) {
@@ -258,15 +258,12 @@ export function useReviewQueue({
       }
 
       setQueue([]);
-      clearReviewSession(pullRequestRef);
     }
 
     setIsReviewDockExpanded(false);
     setIsBatchMode(false);
-    if (queue.length === 0) {
-      persistQueue([], false);
-    }
-  }, [persistQueue, pullRequestRef, queue, viewerRef]);
+    persistQueue([], false);
+  }, [persistQueue, queue, viewerRef]);
 
   const handleStartReview = useCallback(() => {
     setIsBatchMode(true);

@@ -18,28 +18,26 @@ import {
   GitHubReviewWriteError,
   updateReviewComment,
 } from '@/domains/github/review-write';
-import { getReviewReplyKey } from '@/domains/review/model/reply-session';
-import {
-  closeAllReplyComposers,
-  closeReplyComposer,
-  openReplySession,
-} from '@/domains/review/model/reply-session';
 import {
   addDraftAnnotation,
   appendReplyToThreadAnnotation,
   hasAnyDraftAnnotation,
-  hasDraftAnnotation,
   removeCommentFromAnnotation,
   removeDraftAnnotation,
   replaceDraftWithThreadAnnotation,
   updateCommentInAnnotation,
 } from '@/domains/review/model/review-mutations';
-import { removeReviewDraft, upsertReviewDraft } from '@/domains/review/state/review-session';
+import {
+  getReviewDraft,
+  removeReviewDraft,
+  setReviewDraftClosed,
+  upsertReviewDraft,
+} from '@/domains/review/state/review-session';
 import { toErrorMessage } from '@/shared/errors';
 
 type UseCodeViewReviewMutationsParams = {
   viewerRef: RefObject<CodeViewHandle<ReviewAnnotationMetadata, undefined> | null>;
-  modalRef: RefObject<HTMLElement | null>;
+  headSha: string;
   codeViewItems: CodeViewItemsResult | null;
   pullRequestRef: GitHubPullRequestRef;
   updateReviewComments: Dispatch<SetStateAction<GitHubPullRequestReviewComment[]>>;
@@ -54,7 +52,7 @@ type UseCodeViewReviewMutationsParams = {
 
 export function useCodeViewReviewMutations({
   viewerRef,
-  modalRef,
+  headSha,
   codeViewItems,
   pullRequestRef,
   updateReviewComments,
@@ -106,33 +104,11 @@ export function useCodeViewReviewMutations({
     [selectedLinesRef, setSelectedLines],
   );
 
-  const clearAllDrafts = useCallback(() => {
-    const viewer = viewerRef.current;
-    if (!viewer || !codeViewItems) {
-      return;
-    }
-
-    runCodeViewMutationPreservingScroll(viewer, () => {
-      for (const item of codeViewItems.items) {
-        const liveItem = viewer.getItem(item.id);
-        if (!liveItem || !hasDraftAnnotation(liveItem)) {
-          continue;
-        }
-
-        viewer.updateItem(removeDraftAnnotation(liveItem));
-      }
-    });
-  }, [codeViewItems, viewerRef]);
-
   const openDraftComposer = useCallback(
     (selection: CodeViewLineSelection) => {
       const viewer = viewerRef.current;
       if (!viewer || !codeViewItems) {
         return;
-      }
-
-      if (modalRef.current) {
-        closeAllReplyComposers(modalRef.current);
       }
 
       isOpeningDraftRef.current = true;
@@ -150,12 +126,14 @@ export function useCodeViewReviewMutations({
           viewer.updateItem(nextItem);
 
           const path = getItemPath(targetItem);
+          const existing = getReviewDraft(pullRequestRef, draftId);
           upsertReviewDraft(pullRequestRef, {
             itemId: selection.id,
             path,
             draftId,
             range: selection.range,
-            body: '',
+            body: existing?.body ?? '',
+            headSha: existing?.headSha ?? headSha,
           });
         },
         () => {
@@ -175,7 +153,7 @@ export function useCodeViewReviewMutations({
       codeViewItems,
       isOpeningDraftRef,
       itemById,
-      modalRef,
+      headSha,
       pullRequestRef,
       setSelectedLines,
       setSelectedPath,
@@ -183,37 +161,9 @@ export function useCodeViewReviewMutations({
     ],
   );
 
-  const handleReplyOpen = useCallback(
-    (replyKey: string) => {
-      clearAllDrafts();
-      setHoveredThreadSelection(null);
-      viewerRef.current?.clearSelectedLines();
-      setSelectedLines(null);
-      if (modalRef.current) {
-        openReplySession(modalRef.current, replyKey);
-      }
-    },
-    [clearAllDrafts, modalRef, setHoveredThreadSelection, setSelectedLines, viewerRef],
-  );
-
-  const handleReplyClose = useCallback(
-    (replyKey: string) => {
-      if (modalRef.current) {
-        closeReplyComposer(modalRef.current, replyKey);
-      }
-    },
-    [modalRef],
-  );
-
   const handleReplySuccess = useCallback(
-    (
-      itemId: string,
-      comment: GitHubPullRequestReviewComment,
-      replyKey: string,
-      isOrphaned = false,
-    ) => {
+    (itemId: string, comment: GitHubPullRequestReviewComment, isOrphaned = false) => {
       const viewer = viewerRef.current;
-      const modal = modalRef.current;
 
       updateReviewComments((comments) => [...comments, comment]);
       if (!isOrphaned) {
@@ -223,20 +173,14 @@ export function useCodeViewReviewMutations({
         }
       }
 
-      if (modal) {
-        closeReplyComposer(modal, replyKey, { clearDraft: true });
-      }
-
       refreshCodeViewLayout();
     },
-    [modalRef, refreshCodeViewLayout, updateReviewComments, viewerRef],
+    [refreshCodeViewLayout, updateReviewComments, viewerRef],
   );
 
   const handleCommentDelete = useCallback(
     async (itemId: string, comment: GitHubPullRequestReviewComment, isOrphaned = false) => {
       const viewer = viewerRef.current;
-      const modal = modalRef.current;
-      const replyKey = getReviewReplyKey(itemId, comment.id);
 
       try {
         await deleteReviewComment(pullRequestRef, comment.id);
@@ -260,13 +204,9 @@ export function useCodeViewReviewMutations({
         }
       }
 
-      if (modal) {
-        closeReplyComposer(modal, replyKey, { clearDraft: true });
-      }
-
       refreshCodeViewLayout();
     },
-    [modalRef, pullRequestRef, refreshCodeViewLayout, updateReviewComments, viewerRef],
+    [pullRequestRef, refreshCodeViewLayout, updateReviewComments, viewerRef],
   );
 
   const handleCommentEdit = useCallback(
@@ -339,6 +279,15 @@ export function useCodeViewReviewMutations({
     ],
   );
 
+  const handleDraftVisibility = useCallback(
+    (itemId: string, draftId: string, range: SelectedLineRange, closed: boolean) => {
+      setReviewDraftClosed(pullRequestRef, draftId, closed);
+      if (closed) clearDraftSelectionIfActive(itemId, range);
+      else setSelectedLines({ id: itemId, range });
+    },
+    [clearDraftSelectionIfActive, pullRequestRef, setSelectedLines],
+  );
+
   const handleImmediateCommentSuccess = useCallback(
     (
       itemId: string,
@@ -346,15 +295,14 @@ export function useCodeViewReviewMutations({
       draftId: string,
       range: SelectedLineRange,
     ) => {
+      updateReviewComments((comments) => [...comments, comment]);
+      removeReviewDraft(pullRequestRef, draftId);
       const viewer = viewerRef.current;
       if (!viewer || !codeViewItems) {
         return;
       }
 
       const item = viewer.getItem(itemId);
-      updateReviewComments((comments) => [...comments, comment]);
-      removeReviewDraft(pullRequestRef, draftId);
-
       runCodeViewMutationPreservingScroll(
         viewer,
         () => {
@@ -381,14 +329,12 @@ export function useCodeViewReviewMutations({
   return {
     notificationError,
     setNotificationError,
-    clearAllDrafts,
     openDraftComposer,
-    handleReplyOpen,
-    handleReplyClose,
     handleReplySuccess,
     handleCommentDelete,
     handleCommentEdit,
     handleCancelDraft,
+    handleDraftVisibility,
     handleImmediateCommentSuccess,
     clearSelectionIfNoDrafts,
   };

@@ -88,11 +88,38 @@
   width: 100%;
 }
 
-/* Embed GitHub markdown styles in comment panes (see github-markdown-bridged.css). */
-.gprv-markdown.markdown-body {
+.gprv-review-text,
+.gprv-review-meta,
+.gprv-review-author,
+.gprv-markdown.markdown-body,
+.gprv-comment-menu {
   font-family: var(--font-sans, 'Geist', system-ui, sans-serif);
+}
+
+.gprv-review-text,
+.gprv-markdown.markdown-body,
+.gprv-comment-menu {
   font-size: var(--gprv-review-text-size);
   line-height: 1.5;
+}
+
+.gprv-review-meta {
+  font-size: var(--gprv-review-meta-size);
+  line-height: 1.5;
+}
+
+.gprv-review-author {
+  font-size: var(--gprv-review-author-size);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.gprv-review-byline > * {
+  line-height: 1.15;
+}
+
+.gprv-review-byline > time {
+  color: color-mix(in srgb, var(--foreground) 70%, var(--card));
 }
 
 /* Keep GitHub's Markdown structure while using the review pane's typography. */
@@ -144,6 +171,37 @@
   );
   font-size: var(--gprv-review-code-size);
   line-height: 1.5;
+}
+
+.gprv-comment-menu {
+  min-width: min(11rem, calc(100vw - 1.5rem));
+  max-width: calc(100vw - 1.5rem);
+  border-radius: 10px;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  padding: 4px;
+  outline: none;
+  box-shadow: var(--shadow-lg, 0 8px 24px rgb(0 0 0 / 18%));
+}
+
+.gprv-comment-menu [role='menuitem'] {
+  display: block;
+  padding: 6px 10px;
+  border-radius: 6px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.gprv-comment-menu [data-highlighted] {
+  background: var(--muted);
+  outline: none;
+}
+
+@media (forced-colors: active) {
+  .gprv-comment-menu,
+  .gprv-comment-menu [data-highlighted] {
+    outline: 1px solid CanvasText;
+  }
 }
 
 .gprv-markdown-code-block {

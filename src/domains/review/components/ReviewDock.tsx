@@ -27,17 +27,17 @@ const VERDICT_OPTIONS = [
   {
     value: 'COMMENT' as const,
     label: 'Comment',
-    icon: <IconComment size={14} />,
+    icon: <IconComment className='size-4' />,
   },
   {
     value: 'APPROVE' as const,
     label: 'Approve',
-    icon: <IconCheck size={14} />,
+    icon: <IconCheck className='size-4' />,
   },
   {
     value: 'REQUEST_CHANGES' as const,
     label: 'Request changes',
-    icon: <IconX size={14} />,
+    icon: <IconX className='size-4' />,
   },
 ];
 
@@ -145,7 +145,7 @@ export function ReviewDock() {
         </div>
         <Button
           type='button'
-          size='sm'
+          className='gprv-review-text'
           onClick={expandReviewDock}
         >
           Finish review
@@ -172,7 +172,7 @@ export function ReviewDock() {
           <Button
             type='button'
             variant='destructive'
-            size='xs'
+            className='gprv-review-text'
             onClick={stopReview}
             disabled={isSubmitting}
           >
@@ -181,13 +181,13 @@ export function ReviewDock() {
           <Button
             type='button'
             variant='ghost'
-            size='icon-sm'
+            size='icon'
             onClick={collapseReviewDock}
             disabled={isSubmitting}
             aria-label='Collapse review dock'
             title='Collapse'
           >
-            <IconChevronDown size={16} />
+            <IconChevronDown className='size-4' />
           </Button>
         </div>
       </div>
@@ -237,7 +237,7 @@ export function ReviewDock() {
         <Button
           type='button'
           variant='ghost'
-          size='sm'
+          className='gprv-review-text'
           onClick={handleDiscardAll}
           disabled={isSubmitting || queuedCount === 0}
         >
@@ -247,7 +247,7 @@ export function ReviewDock() {
           <Button
             type='button'
             variant='outline'
-            size='sm'
+            className='gprv-review-text'
             onClick={collapseReviewDock}
             disabled={isSubmitting}
           >
@@ -255,7 +255,7 @@ export function ReviewDock() {
           </Button>
           <Button
             type='button'
-            size='sm'
+            className='gprv-review-text'
             onClick={() => void handlePublish()}
             disabled={isSubmitting || !canPublish}
           >

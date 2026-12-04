@@ -9,12 +9,9 @@ import type { GitHubPullRequestRef, GitHubPullRequestReviewComment } from '@/dom
  * leaf components don't need pre-bound closures drilled through props.
  */
 export interface ReviewThreadActions {
-  openReply: (replyKey: string) => void;
-  closeReply: (replyKey: string) => void;
   submitReply: (
     itemId: string,
     comment: GitHubPullRequestReviewComment,
-    replyKey: string,
     isOrphaned?: boolean,
   ) => void;
   deleteComment: (
@@ -29,6 +26,7 @@ export interface ReviewThreadActions {
     isOrphaned?: boolean,
   ) => void | Promise<void>;
   highlightRange: (selection: CodeViewLineSelection) => void;
+  jumpToRange: (selection: CodeViewLineSelection) => void;
   clearHighlight: () => void;
 }
 
