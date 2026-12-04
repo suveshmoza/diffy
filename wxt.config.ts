@@ -17,15 +17,10 @@ function tolerateNullCustomElements(): Plugin {
       }
 
       return {
-        code: code
-          .replace(
-            'if (typeof HTMLElement !== "undefined" && customElements.get(DIFFS_TAG_NAME) == null) {',
-            'if (typeof HTMLElement !== "undefined" && globalThis.customElements != null && globalThis.customElements.get(DIFFS_TAG_NAME) == null) {',
-          )
-          .replace(
-            'if (typeof HTMLElement !== "undefined" && customElements.get(FILE_TREE_TAG_NAME) == null) {',
-            'if (typeof HTMLElement !== "undefined" && globalThis.customElements != null && globalThis.customElements.get(FILE_TREE_TAG_NAME) == null) {',
-          ),
+        code: code.replace(
+          'typeof HTMLElement !== "undefined" && customElements.get(',
+          'typeof HTMLElement !== "undefined" && globalThis.customElements != null && globalThis.customElements.get(',
+        ),
         map: null,
       };
     },
