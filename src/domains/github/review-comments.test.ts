@@ -19,6 +19,9 @@ function comment(id: number, replyToId?: number) {
   return {
     fullDatabaseId: String(id),
     body: `Comment ${id}`,
+    diffHunk: '@@ -7,3 +10,3 @@\n context\n-original\n+updated\n context',
+    commit: { oid: 'current' },
+    originalCommit: { oid: 'reviewed' },
     createdAt: '2026-12-05T10:00:00Z',
     url: `${ref.url}#discussion_r${id}`,
     state: 'SUBMITTED',
@@ -38,6 +41,7 @@ function thread(
     id,
     path: 'src/example.ts',
     diffSide: 'LEFT',
+    startDiffSide: 'LEFT',
     line: 12,
     startLine: 10,
     originalLine: 9,
@@ -165,7 +169,10 @@ test('review comment loading chooses the API by token and paginates GraphQL thre
   assert.equal(lastReply?.in_reply_to_id, 1);
   assert.equal(lastReply?.thread_id, 'long-thread');
   assert.equal(lastReply?.side, 'LEFT');
+  assert.equal(lastReply?.start_side, 'LEFT');
   assert.equal(lastReply?.start_line, 10);
+  assert.equal(lastReply?.original_commit_id, 'reviewed');
+  assert.match(lastReply?.diff_hunk ?? '', /^@@/);
   assert.equal(lastReply?.user.login, 'reviewer');
   assert.deepEqual(requests, [
     { operation: 'ReviewThreads', after: null },

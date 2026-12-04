@@ -28,10 +28,10 @@ function highlightKey(path: string, contents: string, themeName: string): string
 }
 
 /**
- * Tokenize a permalink slice with the same highlighter/theme as Diffy diffs.
+ * Tokenize a code snippet with the same highlighter and theme as Diffy diffs.
  * Returns `null` while loading or if highlighting fails (caller shows plain text).
  */
-export function usePermalinkHighlight(
+export function useCodeSnippetHighlight(
   path: string,
   contents: string | undefined,
 ): ThemedToken[][] | null {

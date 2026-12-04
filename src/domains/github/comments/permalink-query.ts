@@ -10,7 +10,9 @@ export type PermalinkFileSlice = {
   endLine: number;
 };
 
-export function permalinkFileQueryOptions(permalink: GitHubPermalink) {
+export function permalinkFileQueryOptions(
+  permalink: Pick<GitHubPermalink, 'owner' | 'repo' | 'ref' | 'path' | 'startLine' | 'endLine'>,
+) {
   return queryOptions({
     queryKey: [
       'github-permalink',
@@ -29,6 +31,9 @@ export function permalinkFileQueryOptions(permalink: GitHubPermalink) {
       );
       const text = new TextDecoder('utf-8').decode(file.bytes);
       const allLines = text.replace(/\r\n/g, '\n').split('\n');
+      if (allLines.at(-1) === '') {
+        allLines.pop();
+      }
       const startIndex = Math.max(0, permalink.startLine - 1);
       const endIndex = Math.min(allLines.length, permalink.endLine);
       const lines = allLines.slice(startIndex, endIndex);

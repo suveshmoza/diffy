@@ -9,7 +9,7 @@ import {
   type Ref,
 } from 'react';
 
-import type { GitHubPullRequestRef } from '@/domains/github/api';
+import type { RenderGitHubCommentBodyOptions } from '@/domains/github/comments/markdown';
 import { useReviewOptional } from '@/domains/review/providers/ReviewContext';
 import { cn } from '@/shared/utils';
 
@@ -44,7 +44,7 @@ function modeToggleButtonClassName(isSelected: boolean, isFirst: boolean, isLast
   );
 }
 
-type ReviewMarkdownComposerProps = {
+type ReviewMarkdownComposerProps = RenderGitHubCommentBodyOptions & {
   value: string;
   onChange: (value: string) => void;
   onKeyDown?: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
@@ -55,7 +55,6 @@ type ReviewMarkdownComposerProps = {
   'aria-label'?: string;
   'aria-invalid'?: boolean;
   'aria-describedby'?: string;
-  pullRequestRef?: GitHubPullRequestRef;
 };
 
 export const ReviewMarkdownComposer = forwardRef(function ReviewMarkdownComposer(
@@ -71,6 +70,7 @@ export const ReviewMarkdownComposer = forwardRef(function ReviewMarkdownComposer
     'aria-invalid': ariaInvalid,
     'aria-describedby': ariaDescribedBy,
     pullRequestRef: pullRequestRefProp,
+    suggestionComment,
   }: ReviewMarkdownComposerProps,
   ref: Ref<HTMLTextAreaElement>,
 ) {
@@ -159,6 +159,7 @@ export const ReviewMarkdownComposer = forwardRef(function ReviewMarkdownComposer
           <ReviewCommentBody
             body={value}
             pullRequestRef={pullRequestRef}
+            suggestionComment={suggestionComment}
           />
         </div>
       )}

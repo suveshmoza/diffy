@@ -11,12 +11,14 @@ import { ReviewMarkdownComposer } from './ReviewMarkdownComposer';
 
 type ReviewCommentEditComposerProps = {
   comment: GitHubPullRequestReviewComment;
+  suggestionComment: GitHubPullRequestReviewComment;
   onCancel: () => void;
   onSave: (body: string) => void | Promise<void>;
 };
 
 export function ReviewCommentEditComposer({
   comment,
+  suggestionComment,
   onCancel,
   onSave,
 }: ReviewCommentEditComposerProps) {
@@ -66,6 +68,7 @@ export function ReviewCommentEditComposer({
         <ReviewMarkdownComposer
           ref={textareaRef}
           value={body}
+          suggestionComment={suggestionComment}
           onChange={handleBodyChange}
           placeholder='Edit comment'
           rows={3}

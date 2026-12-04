@@ -26,6 +26,7 @@ export type GitHubPullRequestReviewComment = Pick<
   | 'side'
   | 'line'
   | 'start_line'
+  | 'start_side'
   | 'original_line'
   | 'original_start_line'
   | 'in_reply_to_id'
@@ -33,6 +34,9 @@ export type GitHubPullRequestReviewComment = Pick<
   | 'html_url'
 > & {
   user: Pick<RestReviewComment['user'], 'login' | 'avatar_url'>;
+  diff_hunk?: RestReviewComment['diff_hunk'];
+  commit_id?: RestReviewComment['commit_id'];
+  original_commit_id?: RestReviewComment['original_commit_id'];
   thread_id?: string;
   is_minimized?: boolean;
   hidden?: boolean;

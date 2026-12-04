@@ -25,6 +25,9 @@ const reviewCommentPageFragment = `fragment ReviewCommentPage on PullRequestRevi
   nodes {
     fullDatabaseId
     body
+    diffHunk
+    commit { oid }
+    originalCommit { oid }
     createdAt
     url
     state
@@ -53,6 +56,7 @@ const reviewThreadsQuery = `query ReviewThreads($owner: String!, $name: String!,
           isResolved
           path
           diffSide
+          startDiffSide
           line
           startLine
           originalLine
@@ -89,6 +93,9 @@ type ReviewCommentDatabaseId = string | number | null;
 type ReviewCommentNode = {
   fullDatabaseId: ReviewCommentDatabaseId;
   body: string;
+  diffHunk: string;
+  commit: { oid: string } | null;
+  originalCommit: { oid: string } | null;
   createdAt: string;
   url: string;
   state: 'PENDING' | 'SUBMITTED';
@@ -107,6 +114,7 @@ type ReviewThreadNode = ReviewThreadPage & {
   id: string;
   path: string;
   diffSide: 'LEFT' | 'RIGHT';
+  startDiffSide: 'LEFT' | 'RIGHT' | null;
   line: number | null;
   startLine: number | null;
   originalLine: number | null;
@@ -228,7 +236,11 @@ function appendReviewComments(
       thread_id: thread.id,
       body: comment.body,
       path: thread.path,
+      diff_hunk: comment.diffHunk,
+      commit_id: comment.commit?.oid,
+      original_commit_id: comment.originalCommit?.oid,
       side: thread.diffSide,
+      start_side: thread.startDiffSide,
       line: thread.line ?? undefined,
       start_line: thread.startLine,
       original_line: thread.originalLine ?? undefined,

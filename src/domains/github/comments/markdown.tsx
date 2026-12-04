@@ -1,16 +1,20 @@
-import { useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import rehypeRaw from 'rehype-raw';
 import remarkGfm from 'remark-gfm';
 
-import type { GitHubPullRequestRef } from '@/domains/github/api';
+import type { GitHubPullRequestRef, GitHubPullRequestReviewComment } from '@/domains/github/api';
 import { preprocessGithubCommentAutolinks } from '@/domains/github/comments/autolinks';
 import { parseGitHubPermalink } from '@/domains/github/comments/parse-github-permalink';
 import { PermalinkCodeEmbed } from '@/domains/github/comments/PermalinkCodeEmbed';
+import { SuggestionBlock } from '@/domains/github/comments/SuggestionBlock';
 
 export type RenderGitHubCommentBodyOptions = {
   pullRequestRef?: GitHubPullRequestRef;
+  suggestionComment?: GitHubPullRequestReviewComment;
 };
+
+const SuggestionContext = createContext<RenderGitHubCommentBodyOptions>({});
 
 export function renderGitHubCommentBody(
   body: string,
@@ -20,20 +24,28 @@ export function renderGitHubCommentBody(
     <GitHubCommentMarkdown
       body={body}
       pullRequestRef={options?.pullRequestRef}
+      suggestionComment={options?.suggestionComment}
     />
   );
 }
 
-type GitHubCommentMarkdownProps = {
+type GitHubCommentMarkdownProps = RenderGitHubCommentBodyOptions & {
   body: string;
-  pullRequestRef?: GitHubPullRequestRef;
 };
 
-function GitHubCommentMarkdown({ body, pullRequestRef }: GitHubCommentMarkdownProps) {
+function GitHubCommentMarkdown({
+  body,
+  pullRequestRef,
+  suggestionComment,
+}: GitHubCommentMarkdownProps) {
   const trimmed = body.trim();
   const markdown = useMemo(
     () => preprocessGithubCommentAutolinks(trimmed, pullRequestRef),
     [trimmed, pullRequestRef],
+  );
+  const suggestion = useMemo(
+    () => ({ pullRequestRef, suggestionComment }),
+    [pullRequestRef, suggestionComment],
   );
 
   if (!trimmed) {
@@ -42,13 +54,15 @@ function GitHubCommentMarkdown({ body, pullRequestRef }: GitHubCommentMarkdownPr
 
   return (
     <div className='markdown-body gprv-markdown'>
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeRaw]}
-        components={MARKDOWN_COMPONENTS}
-      >
-        {markdown}
-      </ReactMarkdown>
+      <SuggestionContext.Provider value={suggestion}>
+        <ReactMarkdown
+          remarkPlugins={[remarkGfm]}
+          rehypePlugins={[rehypeRaw]}
+          components={MARKDOWN_COMPONENTS}
+        >
+          {markdown}
+        </ReactMarkdown>
+      </SuggestionContext.Provider>
     </div>
   );
 }
@@ -153,7 +167,8 @@ function MarkdownCode({
   ...props
 }: React.ComponentPropsWithoutRef<'code'> & { node?: unknown }) {
   const language = getCodeLanguage(className);
-  const rawContent = String(children);
+  const { pullRequestRef, suggestionComment } = useContext(SuggestionContext);
+  const rawContent = children == null ? '' : String(children);
   const content = rawContent.replace(/\n$/, '');
   const isFenced = language != null || rawContent.includes('\n');
 
@@ -170,12 +185,11 @@ function MarkdownCode({
 
   if (language === 'suggestion') {
     return (
-      <div className='gprv-markdown-suggestion'>
-        <div className='gprv-markdown-suggestion-label'>Suggested change</div>
-        <pre>
-          <code>{normalizeSuggestionContent(content)}</code>
-        </pre>
-      </div>
+      <SuggestionBlock
+        replacement={content}
+        comment={suggestionComment}
+        pullRequestRef={pullRequestRef}
+      />
     );
   }
 
@@ -184,23 +198,6 @@ function MarkdownCode({
       <code className={className}>{content}</code>
     </pre>
   );
-}
-
-function normalizeSuggestionContent(content: string): string {
-  const lines = content.replace(/\r\n/g, '\n').split('\n');
-  const nonEmptyLines = lines.filter((line) => line.trim().length > 0);
-  if (nonEmptyLines.length === 0) {
-    return '';
-  }
-
-  const minIndent = Math.min(
-    ...nonEmptyLines.map((line) => line.match(/^[\t ]*/)?.[0].length ?? 0),
-  );
-
-  return lines
-    .map((line) => (line.trim().length === 0 ? '' : line.slice(minIndent)))
-    .join('\n')
-    .trimEnd();
 }
 
 function getCodeLanguage(className?: string): string | null {

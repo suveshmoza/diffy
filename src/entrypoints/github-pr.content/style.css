@@ -113,49 +113,80 @@
 }
 
 .gprv-markdown-suggestion {
-  background: color-mix(
-    in srgb,
-    var(--trees-theme-git-added-fg, var(--primary)) 12%,
-    var(--trees-theme-input-bg, var(--secondary))
-  );
-  border: 1px solid
-    color-mix(
-      in srgb,
-      var(--trees-theme-git-added-fg, var(--primary)) 55%,
-      var(--trees-theme-sidebar-border, var(--border))
-    );
+  background: var(--trees-theme-input-bg, var(--secondary));
+  border: 1px solid var(--trees-theme-sidebar-border, var(--border));
   border-radius: 8px;
   margin: 8px 0;
   overflow: hidden;
 }
 
 .gprv-markdown-suggestion-label {
-  background: color-mix(
-    in srgb,
-    var(--trees-theme-git-added-fg, var(--primary)) 18%,
-    var(--trees-theme-input-bg, var(--secondary))
-  );
-  border-bottom: 1px solid
-    color-mix(
-      in srgb,
-      var(--trees-theme-git-added-fg, var(--primary)) 32%,
-      var(--trees-theme-sidebar-border, var(--border))
-    );
-  color: var(--trees-theme-git-added-fg, var(--primary));
+  align-items: baseline;
+  border-bottom: 1px solid var(--trees-theme-sidebar-border, var(--border));
+  color: var(--foreground);
+  display: flex;
+  flex-wrap: wrap;
   font-size: 12px;
   font-weight: 600;
+  gap: 4px 10px;
+  justify-content: space-between;
   padding: 6px 10px;
 }
 
-.gprv-markdown-suggestion pre,
-.gprv-markdown-suggestion pre code {
-  background: transparent !important;
-  color: inherit;
+.gprv-markdown-suggestion-range,
+.gprv-markdown-suggestion-status {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 400;
 }
 
-.gprv-markdown-suggestion pre {
+.gprv-markdown-suggestion-range {
+  font-variant-numeric: tabular-nums;
+}
+
+.gprv-markdown-suggestion-status {
+  padding: 6px 10px;
+}
+
+.gprv-markdown.markdown-body .gprv-markdown-suggestion pre {
+  background: transparent;
+  border-radius: 0;
   margin: 0;
-  padding: 8px 10px;
+  padding: 4px 0;
+}
+
+.gprv-markdown.markdown-body .gprv-markdown-suggestion pre code {
+  display: block;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.gprv-markdown-suggestion-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+}
+
+.gprv-markdown-suggestion-row[data-change='removed'] {
+  background: color-mix(
+    in srgb,
+    var(--trees-theme-git-deleted-fg, var(--destructive)) 12%,
+    transparent
+  );
+}
+
+.gprv-markdown-suggestion-row[data-change='added'] {
+  background: color-mix(in srgb, var(--trees-theme-git-added-fg, var(--primary)) 12%, transparent);
+}
+
+.gprv-markdown-suggestion-marker {
+  text-align: center;
+  user-select: none;
+}
+
+.gprv-markdown-suggestion-code {
+  overflow-wrap: anywhere;
+  padding-inline-end: 10px;
+  white-space: pre-wrap;
 }
 
 .gprv-markdown-permalink {

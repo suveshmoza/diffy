@@ -79,6 +79,7 @@ const ReviewCommentThreadBase = memo(function ReviewCommentThreadBase({
         <CommentReplySlot
           itemId={itemId}
           comment={mainComment}
+          suggestionComment={mainComment}
           rootCommentId={mainComment.id}
           lineRangeLabel={formatReviewCommentLineLabel(mainComment)}
           canReply={canReply}
@@ -91,6 +92,7 @@ const ReviewCommentThreadBase = memo(function ReviewCommentThreadBase({
                 key={comment.id}
                 itemId={itemId}
                 comment={comment}
+                suggestionComment={mainComment}
                 rootCommentId={mainComment.id}
                 depth={1}
                 canReply={canReply}
@@ -129,6 +131,7 @@ export const HeaderReviewCommentThread = memo(function HeaderReviewCommentThread
 type CommentReplySlotProps = {
   itemId: string;
   comment: GitHubPullRequestReviewComment;
+  suggestionComment: GitHubPullRequestReviewComment;
   rootCommentId: number;
   lineRangeLabel?: string | null;
   depth?: number;
@@ -139,6 +142,7 @@ type CommentReplySlotProps = {
 const CommentReplySlot = memo(function CommentReplySlot({
   itemId,
   comment,
+  suggestionComment,
   rootCommentId,
   lineRangeLabel,
   depth = 0,
@@ -275,6 +279,7 @@ const CommentReplySlot = memo(function CommentReplySlot({
           ) : isEditing ? (
             <ReviewCommentEditComposer
               comment={comment}
+              suggestionComment={suggestionComment}
               onCancel={() => setIsEditing(false)}
               onSave={handleSaveEdit}
             />
@@ -282,6 +287,7 @@ const CommentReplySlot = memo(function CommentReplySlot({
             <ReviewCommentBody
               body={comment.body}
               pullRequestRef={pullRequestRef}
+              suggestionComment={suggestionComment}
             />
           )}
           {canReply && !isHidden && !isEditing ? (
