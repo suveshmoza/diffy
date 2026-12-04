@@ -156,7 +156,6 @@ export function App({ pullRequestUrl, onClose }: AppProps) {
     <SidebarProvider>
       <DiffOverlay
         data={data}
-        pullRequestUrl={pullRequestUrl}
         onClose={onClose}
         onRefresh={retry}
         refreshGeneration={refreshGeneration}

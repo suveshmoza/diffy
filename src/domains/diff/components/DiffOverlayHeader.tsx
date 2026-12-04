@@ -1,5 +1,5 @@
-import { IconConvo, IconSidebarLeft, IconSidebarLeftOpen, IconX } from '@pierre/icons';
-import { memo, useCallback } from 'react';
+import { IconConvo, IconRefresh, IconSidebarLeft, IconSidebarLeftOpen, IconX } from '@pierre/icons';
+import { memo } from 'react';
 
 import type { CodeViewDisplayPrefs } from '@/domains/diff/prefs/display-prefs';
 import type { DiffLayout } from '@/domains/diff/prefs/layout-prefs';
@@ -12,16 +12,14 @@ import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/utils';
 
-import { AppearanceSettingsMenu } from './header/AppearanceSettingsMenu';
 import { BranchContextPopover } from './header/BranchContextPopover';
 import { CollapseAllToggle } from './header/CollapseAllToggle';
 import { DiffLayoutToggle } from './header/DiffLayoutToggle';
-import { HeaderOverflowMenu } from './header/HeaderOverflowMenu';
+import { HeaderSettingsDialog } from './header/HeaderSettingsDialog';
 import { HeaderStatusStrip } from './header/HeaderStatusStrip';
 
 type DiffOverlayHeaderProps = {
   pullRequest: GitHubPullRequest;
-  pullRequestUrl: string;
   diffLayout: DiffLayout;
   displayPrefs: CodeViewDisplayPrefs;
   reviewCommentsLoadError?: string | null;
@@ -40,7 +38,6 @@ type DiffOverlayHeaderProps = {
 
 export const DiffOverlayHeader = memo(function DiffOverlayHeader({
   pullRequest,
-  pullRequestUrl,
   diffLayout,
   displayPrefs,
   reviewCommentsLoadError,
@@ -63,11 +60,6 @@ export const DiffOverlayHeader = memo(function DiffOverlayHeader({
   const { base, head } = pullRequest;
   const isRateLimitExhausted = rateLimit != null && rateLimit.remaining <= 0;
   const isStandalone = isStandaloneOverlay();
-  const canOpenInNewTab = !isStandalone;
-  const openInNewTab = useCallback(() => {
-    const url = browser.runtime.getURL(`/overlay.html?pr=${encodeURIComponent(pullRequestUrl)}`);
-    window.open(url, '_blank');
-  }, [pullRequestUrl]);
 
   return (
     <div
@@ -161,16 +153,30 @@ export const DiffOverlayHeader = memo(function DiffOverlayHeader({
             />
           ) : null}
 
-          <AppearanceSettingsMenu />
+          {onRefresh ? (
+            <Button
+              type='button'
+              variant='ghost'
+              size='icon-sm'
+              onClick={onRefresh}
+              aria-label={isRefreshing ? 'Refreshing pull request' : 'Refresh pull request'}
+              title={isRefreshing ? 'Refreshing pull request…' : 'Refresh pull request'}
+              disabled={isRefreshing}
+              aria-busy={isRefreshing}
+            >
+              <IconRefresh
+                className='size-3.5'
+                aria-hidden='true'
+                style={{
+                  animation: isRefreshing ? 'spin 1s linear infinite reverse' : 'none',
+                }}
+              />
+            </Button>
+          ) : null}
 
-          <HeaderOverflowMenu
+          <HeaderSettingsDialog
             displayPrefs={displayPrefs}
             onDisplayPrefsChange={onDisplayPrefsChange}
-            isRefreshing={isRefreshing}
-            canRefresh={Boolean(onRefresh)}
-            canOpenInNewTab={canOpenInNewTab}
-            onRefresh={onRefresh}
-            onOpenInNewTab={openInNewTab}
           />
 
           {!isStandalone ? (

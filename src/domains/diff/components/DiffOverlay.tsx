@@ -98,7 +98,6 @@ import { FileTreePanel } from './FileTreePanel';
 
 type DiffOverlayProps = {
   data: PullRequestDiffData;
-  pullRequestUrl: string;
   onClose: () => void;
   onRefresh: () => void;
   refreshGeneration: number;
@@ -107,7 +106,6 @@ type DiffOverlayProps = {
 
 export function DiffOverlay({
   data,
-  pullRequestUrl,
   onClose,
   onRefresh,
   refreshGeneration,
@@ -451,7 +449,10 @@ export function DiffOverlay({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') {
+      if (
+        event.key !== 'Escape' ||
+        modalRef.current?.querySelector('[data-diff-settings][data-open]')
+      ) {
         return;
       }
       const fromEditor = event
@@ -949,7 +950,6 @@ export function DiffOverlay({
           <ReviewQueueProvider value={reviewQueueContextValue}>
             <DiffOverlayHeader
               pullRequest={data.pullRequest}
-              pullRequestUrl={pullRequestUrl}
               diffLayout={diffLayout}
               displayPrefs={displayPrefs}
               reviewCommentsLoadError={data.reviewCommentsLoadError}

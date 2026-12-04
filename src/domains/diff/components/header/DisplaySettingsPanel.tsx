@@ -1,18 +1,6 @@
 import type { DiffIndicators } from '@pierre/diffs';
-import {
-  IconColorAuto,
-  IconColorDark,
-  IconColorLight,
-  IconCodeStyleBars,
-  IconEyeSlash,
-  IconImage,
-  IconListUnordered,
-  IconSymbolDiffstat,
-  IconThemes,
-  IconType,
-} from '@pierre/icons';
-import type { ColorMode } from '@pierre/theming';
-import { useState, type KeyboardEvent } from 'react';
+import { IconCodeStyleBars, IconEyeSlash, IconSymbolDiffstat } from '@pierre/icons';
+import { useId, useState, type KeyboardEvent } from 'react';
 
 import type { CodeViewDisplayPrefs, ImageCompareMode } from '@/domains/diff/prefs/display-prefs';
 import {
@@ -31,23 +19,11 @@ import {
   type CodeFontPreset,
   type TreeFontPreset,
 } from '@/domains/diff/prefs/font-prefs';
-import { diffyThemeCatalog } from '@/domains/theming/model/theme-catalog';
-import { useThemeSelection } from '@/domains/theming/providers/useThemeSelection';
-import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { SegmentedControl, type SegmentOption } from '@/shared/ui/segmented-control';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
-import { cn } from '@/shared/utils';
 
-import {
-  OverflowMenuBackHeader,
-  OverflowMenuItem,
-  OverflowMenuPanel,
-  OverflowMenuPickerItem,
-  OverflowMenuSettingsRow,
-  OverflowMenuSettingsSection,
-} from './OverflowMenuUi';
+import { SettingsGroup, SettingsRow, SettingsSelect } from './SettingsRow';
 import { SettingsSwitch } from './SettingsSwitch';
 
 const DIFF_INDICATOR_OPTIONS: readonly SegmentOption<DiffIndicators>[] = [
@@ -74,484 +50,235 @@ const IMAGE_COMPARE_MODE_OPTIONS: readonly SegmentOption<ImageCompareMode>[] = [
   { value: 'onion', label: 'Onion' },
 ];
 
-type SettingsView = 'main' | 'light' | 'dark';
+type DisplaySettingsProps = {
+  displayPrefs: CodeViewDisplayPrefs;
+  onChange: (partial: Partial<CodeViewDisplayPrefs>) => void;
+};
 
-type DisplaySettingsScope = 'appearance' | 'display';
+export function DiffDisplaySettings({ displayPrefs, onChange }: DisplaySettingsProps) {
+  return (
+    <SettingsGroup>
+      <SettingsRow label='Diff indicators'>
+        <SegmentedControl
+          ariaLabel='Diff indicators'
+          options={DIFF_INDICATOR_OPTIONS}
+          value={displayPrefs.diffIndicators}
+          onChange={(diffIndicators) => onChange({ diffIndicators })}
+          showLabels={false}
+        />
+      </SettingsRow>
 
-const MODE_OPTIONS = [
-  {
-    value: 'system' as const,
-    label: 'Auto',
-    icon: <IconColorAuto size={12} />,
-  },
-  {
-    value: 'light' as const,
-    label: 'Light',
-    icon: <IconColorLight size={12} />,
-  },
-  {
-    value: 'dark' as const,
-    label: 'Dark',
-    icon: <IconColorDark size={12} />,
-  },
-];
+      <SettingsRow label='Line numbers'>
+        <SettingsSwitch
+          label='Line numbers'
+          checked={!displayPrefs.disableLineNumbers}
+          onChange={(show) => onChange({ disableLineNumbers: !show })}
+        />
+      </SettingsRow>
 
-type DisplaySettingsPanelProps = {
-  id: string;
-  onClose: () => void;
-  onBack?: () => void;
-  backLabel?: string;
-  active?: boolean;
-  embedded?: boolean;
-  scope?: DisplaySettingsScope;
-} & (
-  | {
-      scope?: 'display';
-      displayPrefs: CodeViewDisplayPrefs;
-      onChange: (partial: Partial<CodeViewDisplayPrefs>) => void;
-    }
-  | {
-      scope: 'appearance';
-      displayPrefs?: never;
-      onChange?: never;
-    }
-);
-
-export function DisplaySettingsPanel(props: DisplaySettingsPanelProps) {
-  const {
-    id,
-    onClose,
-    onBack,
-    backLabel,
-    active = true,
-    embedded = false,
-    scope = 'display',
-  } = props;
-  const displayPrefs = scope === 'display' ? props.displayPrefs : null;
-  const onChange = scope === 'display' ? props.onChange : null;
-  const {
-    colorMode,
-    lightThemeName,
-    darkThemeName,
-    lightThemeNames,
-    darkThemeNames,
-    setColorMode,
-    setLightThemeName,
-    setDarkThemeName,
-    pickTheme,
-  } = useThemeSelection();
-  const [view, setView] = useState<SettingsView>('main');
-  const [prevActive, setPrevActive] = useState(active);
-  if (active !== prevActive) {
-    setPrevActive(active);
-    if (!active) {
-      setView('main');
-    }
-  }
-
-  const [customCodeFontDraft, setCustomCodeFontDraft] = useState(
-    displayPrefs?.codeFont.custom ?? '',
+      <SettingsRow
+        label='Word wrap'
+        description='Wrap long lines within the diff pane.'
+      >
+        <SettingsSwitch
+          label='Word wrap'
+          checked={displayPrefs.overflow === 'wrap'}
+          onChange={(wrap) => onChange({ overflow: wrap ? 'wrap' : 'scroll' })}
+        />
+      </SettingsRow>
+    </SettingsGroup>
   );
-  const [prevCodeFontCustom, setPrevCodeFontCustom] = useState(displayPrefs?.codeFont.custom);
-  if (displayPrefs && displayPrefs.codeFont.custom !== prevCodeFontCustom) {
+}
+
+export function ImageDisplaySettings({ displayPrefs, onChange }: DisplaySettingsProps) {
+  return (
+    <SettingsGroup>
+      <SettingsRow label='Compare mode'>
+        <SegmentedControl
+          ariaLabel='Default image comparison mode'
+          options={IMAGE_COMPARE_MODE_OPTIONS}
+          value={displayPrefs.imageCompareMode}
+          onChange={(imageCompareMode) => onChange({ imageCompareMode })}
+        />
+      </SettingsRow>
+      <SettingsRow
+        label='Checkerboard'
+        description='Show a patterned background behind transparent images.'
+      >
+        <SettingsSwitch
+          label='Image transparency checkerboard'
+          checked={displayPrefs.imageCheckerboard}
+          onChange={(imageCheckerboard) => onChange({ imageCheckerboard })}
+        />
+      </SettingsRow>
+    </SettingsGroup>
+  );
+}
+
+export function FontDisplaySettings({ displayPrefs, onChange }: DisplaySettingsProps) {
+  const id = useId();
+  const [customCodeFontDraft, setCustomCodeFontDraft] = useState(
+    displayPrefs.codeFont.custom ?? '',
+  );
+  const [prevCodeFontCustom, setPrevCodeFontCustom] = useState(displayPrefs.codeFont.custom);
+  if (displayPrefs.codeFont.custom !== prevCodeFontCustom) {
     setPrevCodeFontCustom(displayPrefs.codeFont.custom);
     setCustomCodeFontDraft(displayPrefs.codeFont.custom ?? '');
   }
 
   const [customTreeFontDraft, setCustomTreeFontDraft] = useState(
-    displayPrefs?.treeFont.custom ?? '',
+    displayPrefs.treeFont.custom ?? '',
   );
-  const [prevTreeFontCustom, setPrevTreeFontCustom] = useState(displayPrefs?.treeFont.custom);
-  if (displayPrefs && displayPrefs.treeFont.custom !== prevTreeFontCustom) {
+  const [prevTreeFontCustom, setPrevTreeFontCustom] = useState(displayPrefs.treeFont.custom);
+  if (displayPrefs.treeFont.custom !== prevTreeFontCustom) {
     setPrevTreeFontCustom(displayPrefs.treeFont.custom);
     setCustomTreeFontDraft(displayPrefs.treeFont.custom ?? '');
   }
 
   const [customFontFeaturesDraft, setCustomFontFeaturesDraft] = useState(
-    displayPrefs?.codeFontFeatures.custom ?? '',
+    displayPrefs.codeFontFeatures.custom ?? '',
   );
   const [prevFontFeaturesCustom, setPrevFontFeaturesCustom] = useState(
-    displayPrefs?.codeFontFeatures.custom,
+    displayPrefs.codeFontFeatures.custom,
   );
-  if (displayPrefs && displayPrefs.codeFontFeatures.custom !== prevFontFeaturesCustom) {
+  if (displayPrefs.codeFontFeatures.custom !== prevFontFeaturesCustom) {
     setPrevFontFeaturesCustom(displayPrefs.codeFontFeatures.custom);
     setCustomFontFeaturesDraft(displayPrefs.codeFontFeatures.custom ?? '');
   }
 
-  const openNestedView = (nextView: Exclude<SettingsView, 'main'>) => {
-    setView(nextView);
-  };
-
-  const returnToMainView = () => {
-    setView('main');
-  };
-  const themesAreCustom =
-    lightThemeName !== diffyThemeCatalog.defaultLightThemeName ||
-    darkThemeName !== diffyThemeCatalog.defaultDarkThemeName;
-
   const commitCustomCodeFont = () => {
-    if (!displayPrefs || !onChange) {
-      return;
-    }
     const custom = sanitizeFontFamilyName(customCodeFontDraft);
     setCustomCodeFontDraft(custom);
     onChange({ codeFont: { preset: 'custom', custom } });
   };
 
   const commitCustomTreeFont = () => {
-    if (!displayPrefs || !onChange) {
-      return;
-    }
     const custom = sanitizeFontFamilyName(customTreeFontDraft);
     setCustomTreeFontDraft(custom);
     onChange({ treeFont: { preset: 'custom', custom } });
   };
 
   const commitCustomFontFeatures = () => {
-    if (!displayPrefs || !onChange) {
-      return;
-    }
     const custom = sanitizeFontFeatures(customFontFeaturesDraft);
     setCustomFontFeaturesDraft(custom);
     onChange({ codeFontFeatures: { preset: 'custom', custom } });
   };
 
-  if (scope === 'appearance' && (view === 'light' || view === 'dark')) {
-    const themeNames = view === 'light' ? lightThemeNames : darkThemeNames;
-    const selectedThemeName = view === 'light' ? lightThemeName : darkThemeName;
-    const label = view === 'light' ? 'Light themes' : 'Dark themes';
-
-    return (
-      <OverflowMenuPanel
-        id={id}
-        ariaLabel={label}
-        className='p-0'
-      >
-        <OverflowMenuBackHeader
-          label={label}
-          onClick={returnToMainView}
-        />
-        <ul
-          className='flex flex-col gap-0.5 p-1'
-          role='listbox'
-          aria-label={label}
-        >
-          {themeNames.map((themeName) => {
-            const isSelected = themeName === selectedThemeName;
-            return (
-              <li key={themeName}>
-                <OverflowMenuItem
-                  label={themeName}
-                  selected={isSelected}
-                  role='option'
-                  onClick={() => {
-                    pickTheme(view, themeName);
-                    onClose();
-                  }}
-                />
-              </li>
-            );
-          })}
-        </ul>
-      </OverflowMenuPanel>
-    );
-  }
-
-  const panelLabel = scope === 'appearance' ? 'Appearance settings' : 'Display settings';
-  const resolvedBackLabel = backLabel ?? panelLabel;
-
-  const mainContent = (
-    <div className={cn('flex flex-col gap-1', !embedded && 'p-1 pt-0')}>
-      {scope === 'display' && displayPrefs && onChange ? (
-        <>
-          <OverflowMenuSettingsSection
-            id={`${id}-display-label`}
-            label='Display'
-            icon={<IconListUnordered size={14} />}
-          >
-            <OverflowMenuSettingsRow label='Diff indicators'>
-              <SegmentedControl
-                ariaLabel='Diff indicators'
-                options={DIFF_INDICATOR_OPTIONS}
-                value={displayPrefs.diffIndicators}
-                onChange={(diffIndicators) => onChange({ diffIndicators })}
-                showLabels={false}
-              />
-            </OverflowMenuSettingsRow>
-
-            <OverflowMenuSettingsRow label='Line numbers'>
-              <SettingsSwitch
-                label='Line numbers'
-                checked={!displayPrefs.disableLineNumbers}
-                onChange={(show) => onChange({ disableLineNumbers: !show })}
-              />
-            </OverflowMenuSettingsRow>
-
-            <OverflowMenuSettingsRow label='Word wrap'>
-              <SettingsSwitch
-                label='Word wrap'
-                checked={displayPrefs.overflow === 'wrap'}
-                onChange={(wrap) => onChange({ overflow: wrap ? 'wrap' : 'scroll' })}
-              />
-            </OverflowMenuSettingsRow>
-          </OverflowMenuSettingsSection>
-
-          <OverflowMenuSettingsSection
-            id={`${id}-fonts-label`}
-            label='Fonts'
-            icon={<IconType size={14} />}
-          >
-            <FontPresetSelectRow
-              id={`${id}-code-font`}
-              label='Code font'
-              options={CODE_FONT_OPTIONS}
-              value={displayPrefs.codeFont.preset}
-              onValueChange={(preset: CodeFontPreset) => {
-                if (preset === 'custom') {
-                  onChange({
-                    codeFont: {
-                      preset: 'custom',
-                      custom: sanitizeFontFamilyName(customCodeFontDraft),
-                    },
-                  });
-                  return;
-                }
-                onChange({ codeFont: { preset } });
-              }}
-            />
-            {displayPrefs.codeFont.preset === 'custom' ? (
-              <CustomFontInput
-                id={`${id}-code-font-custom`}
-                label='Custom code font'
-                value={customCodeFontDraft}
-                placeholder='Berkeley Mono'
-                onChange={setCustomCodeFontDraft}
-                onCommit={commitCustomCodeFont}
-              />
-            ) : null}
-
-            <FontPresetSelectRow
-              id={`${id}-tree-font`}
-              label='File tree font'
-              options={TREE_FONT_OPTIONS}
-              value={displayPrefs.treeFont.preset}
-              onValueChange={(preset: TreeFontPreset) => {
-                if (preset === 'custom') {
-                  onChange({
-                    treeFont: {
-                      preset: 'custom',
-                      custom: sanitizeFontFamilyName(customTreeFontDraft),
-                    },
-                  });
-                  return;
-                }
-                onChange({ treeFont: { preset } });
-              }}
-            />
-            {displayPrefs.treeFont.preset === 'custom' ? (
-              <CustomFontInput
-                id={`${id}-tree-font-custom`}
-                label='Custom file tree font'
-                value={customTreeFontDraft}
-                placeholder='SF Pro Text'
-                onChange={setCustomTreeFontDraft}
-                onCommit={commitCustomTreeFont}
-              />
-            ) : null}
-
-            <OverflowMenuSettingsRow label='Size'>
-              <CodeMetricInput
-                key={displayPrefs.codeFontSize}
-                id={`${id}-font-size`}
-                ariaLabel='Code font size'
-                value={displayPrefs.codeFontSize}
-                min={MIN_CODE_FONT_SIZE}
-                max={MAX_CODE_FONT_SIZE}
-                normalize={normalizeCodeFontSize}
-                onChange={(codeFontSize) => onChange({ codeFontSize })}
-              />
-            </OverflowMenuSettingsRow>
-
-            <OverflowMenuSettingsRow label='Line height'>
-              <CodeMetricInput
-                key={displayPrefs.codeLineHeight}
-                id={`${id}-line-height`}
-                ariaLabel='Code line height'
-                value={displayPrefs.codeLineHeight}
-                min={MIN_CODE_LINE_HEIGHT}
-                max={MAX_CODE_LINE_HEIGHT}
-                normalize={normalizeCodeLineHeight}
-                onChange={(codeLineHeight) => onChange({ codeLineHeight })}
-              />
-            </OverflowMenuSettingsRow>
-
-            <FontPresetSelectRow
-              id={`${id}-font-features`}
-              label='Features'
-              options={CODE_FONT_FEATURE_OPTIONS}
-              value={displayPrefs.codeFontFeatures.preset}
-              onValueChange={(preset: CodeFontFeaturesPreset) => {
-                if (preset === 'custom') {
-                  onChange({
-                    codeFontFeatures: {
-                      preset: 'custom',
-                      custom: sanitizeFontFeatures(customFontFeaturesDraft),
-                    },
-                  });
-                  return;
-                }
-                onChange({ codeFontFeatures: { preset } });
-              }}
-            />
-            {displayPrefs.codeFontFeatures.preset === 'custom' ? (
-              <CustomFontInput
-                id={`${id}-font-features-custom`}
-                label='Custom font features'
-                value={customFontFeaturesDraft}
-                placeholder='"liga" 1, "calt" 1'
-                onChange={setCustomFontFeaturesDraft}
-                onCommit={commitCustomFontFeatures}
-              />
-            ) : null}
-          </OverflowMenuSettingsSection>
-
-          <OverflowMenuSettingsSection
-            id={`${id}-images-label`}
-            label='Images'
-            icon={<IconImage size={14} />}
-            isLast
-          >
-            <OverflowMenuSettingsRow label='Compare mode'>
-              <SegmentedControl
-                ariaLabel='Default image comparison mode'
-                options={IMAGE_COMPARE_MODE_OPTIONS}
-                value={displayPrefs.imageCompareMode}
-                onChange={(imageCompareMode) => onChange({ imageCompareMode })}
-              />
-            </OverflowMenuSettingsRow>
-            <OverflowMenuSettingsRow label='Checkerboard'>
-              <SettingsSwitch
-                label='Image transparency checkerboard'
-                checked={displayPrefs.imageCheckerboard}
-                onChange={(imageCheckerboard) => onChange({ imageCheckerboard })}
-              />
-            </OverflowMenuSettingsRow>
-          </OverflowMenuSettingsSection>
-        </>
-      ) : (
-        <OverflowMenuSettingsSection
-          id={`${id}-appearance-label`}
-          label='Appearance'
-          icon={<IconThemes size={14} />}
-          isLast
-        >
-          <OverflowMenuSettingsRow label='Color mode'>
-            <SegmentedControl
-              ariaLabel='Color mode'
-              options={MODE_OPTIONS}
-              value={colorMode}
-              onChange={(mode: ColorMode) => setColorMode(mode)}
-              showLabels={false}
-            />
-          </OverflowMenuSettingsRow>
-
-          <OverflowMenuPickerItem
-            icon={<IconColorLight size={12} />}
-            label='Light theme'
-            value={lightThemeName}
-            onClick={() => openNestedView('light')}
-          />
-          <OverflowMenuPickerItem
-            icon={<IconColorDark size={12} />}
-            label='Dark theme'
-            value={darkThemeName}
-            onClick={() => openNestedView('dark')}
-          />
-          {themesAreCustom ? (
-            <Button
-              type='button'
-              variant='ghost'
-              size='sm'
-              className={cn(
-                'h-8 w-full justify-start gap-2 px-2 text-sm font-normal',
-                'text-muted-foreground',
-              )}
-              onClick={() => {
-                setLightThemeName(diffyThemeCatalog.defaultLightThemeName);
-                setDarkThemeName(diffyThemeCatalog.defaultDarkThemeName);
-              }}
-            >
-              Reset to default themes
-            </Button>
-          ) : null}
-        </OverflowMenuSettingsSection>
-      )}
-    </div>
-  );
-
-  if (embedded) {
-    return mainContent;
-  }
-
   return (
-    <OverflowMenuPanel
-      id={id}
-      ariaLabel={panelLabel}
-      className='p-0'
-    >
-      {onBack ? (
-        <OverflowMenuBackHeader
-          label={resolvedBackLabel}
-          onClick={onBack}
+    <SettingsGroup>
+      <SettingsSelect
+        id={`${id}-code-font`}
+        label='Code font'
+        options={CODE_FONT_OPTIONS}
+        value={displayPrefs.codeFont.preset}
+        onValueChange={(preset: CodeFontPreset) => {
+          if (preset === 'custom') {
+            onChange({
+              codeFont: {
+                preset: 'custom',
+                custom: sanitizeFontFamilyName(customCodeFontDraft),
+              },
+            });
+            return;
+          }
+          onChange({ codeFont: { preset } });
+        }}
+      />
+      {displayPrefs.codeFont.preset === 'custom' ? (
+        <CustomFontInput
+          id={`${id}-code-font-custom`}
+          label='Custom code font'
+          value={customCodeFontDraft}
+          placeholder='Berkeley Mono'
+          onChange={setCustomCodeFontDraft}
+          onCommit={commitCustomCodeFont}
         />
       ) : null}
-      {mainContent}
-    </OverflowMenuPanel>
-  );
-}
 
-type FontPresetSelectRowProps<T extends string> = {
-  id: string;
-  label: string;
-  options: readonly { value: T; label: string }[];
-  value: T;
-  onValueChange: (value: T) => void;
-};
+      <SettingsSelect
+        id={`${id}-tree-font`}
+        label='File tree font'
+        options={TREE_FONT_OPTIONS}
+        value={displayPrefs.treeFont.preset}
+        onValueChange={(preset: TreeFontPreset) => {
+          if (preset === 'custom') {
+            onChange({
+              treeFont: {
+                preset: 'custom',
+                custom: sanitizeFontFamilyName(customTreeFontDraft),
+              },
+            });
+            return;
+          }
+          onChange({ treeFont: { preset } });
+        }}
+      />
+      {displayPrefs.treeFont.preset === 'custom' ? (
+        <CustomFontInput
+          id={`${id}-tree-font-custom`}
+          label='Custom file tree font'
+          value={customTreeFontDraft}
+          placeholder='SF Pro Text'
+          onChange={setCustomTreeFontDraft}
+          onCommit={commitCustomTreeFont}
+        />
+      ) : null}
 
-function FontPresetSelectRow<T extends string>({
-  id,
-  label,
-  options,
-  value,
-  onValueChange,
-}: FontPresetSelectRowProps<T>) {
-  return (
-    <OverflowMenuSettingsRow label={label}>
-      <Select
-        value={value}
-        items={options}
-        onValueChange={(next) => onValueChange(next as T)}
-      >
-        <SelectTrigger
-          id={id}
-          size='sm'
-          className='w-38'
-          aria-label={label}
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent align='end'>
-          {options.map((option) => (
-            <SelectItem
-              key={option.value}
-              value={option.value}
-            >
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </OverflowMenuSettingsRow>
+      <SettingsRow label='Size'>
+        <CodeMetricInput
+          key={displayPrefs.codeFontSize}
+          id={`${id}-font-size`}
+          ariaLabel='Code font size'
+          value={displayPrefs.codeFontSize}
+          min={MIN_CODE_FONT_SIZE}
+          max={MAX_CODE_FONT_SIZE}
+          normalize={normalizeCodeFontSize}
+          onChange={(codeFontSize) => onChange({ codeFontSize })}
+        />
+      </SettingsRow>
+
+      <SettingsRow label='Line height'>
+        <CodeMetricInput
+          key={displayPrefs.codeLineHeight}
+          id={`${id}-line-height`}
+          ariaLabel='Code line height'
+          value={displayPrefs.codeLineHeight}
+          min={MIN_CODE_LINE_HEIGHT}
+          max={MAX_CODE_LINE_HEIGHT}
+          normalize={normalizeCodeLineHeight}
+          onChange={(codeLineHeight) => onChange({ codeLineHeight })}
+        />
+      </SettingsRow>
+
+      <SettingsSelect
+        id={`${id}-font-features`}
+        label='Features'
+        options={CODE_FONT_FEATURE_OPTIONS}
+        value={displayPrefs.codeFontFeatures.preset}
+        onValueChange={(preset: CodeFontFeaturesPreset) => {
+          if (preset === 'custom') {
+            onChange({
+              codeFontFeatures: {
+                preset: 'custom',
+                custom: sanitizeFontFeatures(customFontFeaturesDraft),
+              },
+            });
+            return;
+          }
+          onChange({ codeFontFeatures: { preset } });
+        }}
+      />
+      {displayPrefs.codeFontFeatures.preset === 'custom' ? (
+        <CustomFontInput
+          id={`${id}-font-features-custom`}
+          label='Custom font features'
+          value={customFontFeaturesDraft}
+          placeholder='"liga" 1, "calt" 1'
+          onChange={setCustomFontFeaturesDraft}
+          onCommit={commitCustomFontFeatures}
+        />
+      ) : null}
+    </SettingsGroup>
   );
 }
 
@@ -580,7 +307,7 @@ function CustomFontInput({
   };
 
   return (
-    <div className='flex flex-col gap-1.5 px-2 py-1'>
+    <div className='flex flex-col gap-1.5 py-3'>
       <Label
         htmlFor={id}
         className='text-xs text-muted-foreground'

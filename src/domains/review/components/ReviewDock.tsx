@@ -98,7 +98,12 @@ export function ReviewDock() {
         return;
       }
 
-      if (!isReviewDockExpanded || isSubmitting || !canPublish) {
+      if (
+        !isReviewDockExpanded ||
+        isSubmitting ||
+        !canPublish ||
+        document.querySelector('[data-diff-settings][data-open]')
+      ) {
         return;
       }
 
