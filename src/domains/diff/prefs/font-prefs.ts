@@ -89,8 +89,9 @@ export const TREE_FONT_OPTIONS: readonly { value: TreeFontPreset; label: string 
   { value: 'custom', label: 'Custom' },
 ];
 
-/** Families loaded from Google Fonts (everything except system / custom). */
+/** Geist for review text and the Google Fonts presets for code and trees. */
 export const GOOGLE_FONTS_STYLESHEET_HREF = `https://fonts.googleapis.com/css2?${[
+  'family=Geist:wght@400..700',
   'family=JetBrains+Mono:wght@400;500;600;700',
   'family=Fira+Code:wght@400;500;600;700',
   'family=IBM+Plex+Mono:wght@400;500;600;700',

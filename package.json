@@ -22,7 +22,6 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
-    "@fontsource-variable/geist": "^5.3.0",
     "@octokit/request-error": "^7.1.2",
     "@octokit/rest": "^22.0.1",
     "@pierre/diffs": "1.7.2",
