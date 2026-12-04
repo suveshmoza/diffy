@@ -280,7 +280,8 @@ export function useCodeViewReviewMutations({
 
       let updated: GitHubPullRequestReviewComment;
       try {
-        updated = await updateReviewComment(pullRequestRef, comment.id, body);
+        const result = await updateReviewComment(pullRequestRef, comment.id, body);
+        updated = { ...comment, body: result.body };
       } catch (error: unknown) {
         if (error instanceof GitHubReviewWriteError) {
           throw error;
@@ -290,7 +291,9 @@ export function useCodeViewReviewMutations({
       }
 
       updateReviewComments((comments) =>
-        comments.map((entry) => (entry.id === updated.id ? updated : entry)),
+        comments.map((entry) =>
+          entry.id === updated.id ? { ...entry, body: updated.body } : entry,
+        ),
       );
 
       if (!isOrphaned) {

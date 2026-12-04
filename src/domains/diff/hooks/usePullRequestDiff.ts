@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import { invalidateCodeViewItemsCache } from '@/domains/code-view/model/build-items';
-import { prDiffQueryOptions } from '@/domains/diff/queries/pr-diff';
+import { prDiffQueryOptions, prReviewCommentsQueryOptions } from '@/domains/diff/queries/pr-diff';
 import { prHeadQueryOptions } from '@/domains/diff/queries/pr-head';
-import type { GitHubPullRequestRef } from '@/domains/github/api';
+import type { GitHubPullRequestRef, PullRequestDiffData } from '@/domains/github/api';
+import { toErrorMessage } from '@/shared/errors';
 import { queryClient } from '@/shared/query-client';
 
 export function usePullRequestDiff(ref: GitHubPullRequestRef | null) {
@@ -17,6 +18,23 @@ export function usePullRequestDiff(ref: GitHubPullRequestRef | null) {
     ...prDiffQueryOptions(ref!),
     enabled: ref != null,
   });
+
+  const commentsQuery = useQuery({
+    ...prReviewCommentsQueryOptions(ref!),
+    enabled: ref != null,
+  });
+
+  const data = useMemo<PullRequestDiffData | undefined>(() => {
+    if (!diffQuery.data) {
+      return undefined;
+    }
+
+    return {
+      ...diffQuery.data,
+      reviewComments: commentsQuery.data ?? [],
+      reviewCommentsLoadError: commentsQuery.error ? toErrorMessage(commentsQuery.error) : null,
+    };
+  }, [diffQuery.data, commentsQuery.data, commentsQuery.error]);
 
   useEffect(() => {
     if (ref == null || headQuery.data == null || diffQuery.data == null) {
@@ -34,5 +52,5 @@ export function usePullRequestDiff(ref: GitHubPullRequestRef | null) {
     });
   }, [diffQuery.data, headQuery.data, ref]);
 
-  return { ...diffQuery, headMeta: headQuery.data };
+  return { ...diffQuery, data, headMeta: headQuery.data };
 }

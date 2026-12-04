@@ -50,6 +50,8 @@ Powered by Pierre [Trees](https://trees.software) and [Diffs](https://diffs.com)
 
 A token is optional for public repos. Save a personal access token in the extension popup, then reload open PR tabs.
 
+With a token, Diffy fetches review threads through GitHub GraphQL and hides resolved threads. Without a token, it uses GitHub REST to show review comments on public PRs.
+
 Use a token for:
 
 - Private repos

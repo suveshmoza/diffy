@@ -6,8 +6,8 @@ import {
   parseGitHubPullRequestUrl,
   type GitHubPullRequestRef,
   type GitHubPullRequestReviewComment,
-  type PullRequestDiffData,
 } from '@/domains/github/api';
+import { fetchPullRequestReviewComments } from '@/domains/github/review-comments';
 import { queryClient } from '@/shared/query-client';
 
 const PR_DIFF_STALE_TIME = Number.POSITIVE_INFINITY;
@@ -19,6 +19,14 @@ export const prDiffQueryOptions = (ref: GitHubPullRequestRef) =>
     queryFn: () => fetchPullRequestDiffData(ref),
     staleTime: PR_DIFF_STALE_TIME,
     gcTime: PR_DIFF_GC_TIME,
+  });
+
+export const prReviewCommentsQueryOptions = (ref: GitHubPullRequestRef) =>
+  queryOptions({
+    queryKey: ['pr-review-comments', ref.owner, ref.repo, ref.pullNumber] as const,
+    queryFn: () => fetchPullRequestReviewComments(ref),
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 
 export function prefetchPullRequestDiff(url: string | null | undefined): void {
@@ -34,14 +42,7 @@ export function updatePullRequestReviewComments(
   ref: GitHubPullRequestRef,
   updater: SetStateAction<GitHubPullRequestReviewComment[]>,
 ): void {
-  queryClient.setQueryData<PullRequestDiffData>(prDiffQueryOptions(ref).queryKey, (current) => {
-    if (current == null) {
-      return current;
-    }
-
-    const reviewComments =
-      typeof updater === 'function' ? updater(current.reviewComments) : updater;
-
-    return { ...current, reviewComments };
-  });
+  queryClient.setQueryData(prReviewCommentsQueryOptions(ref).queryKey, (current) =>
+    typeof updater === 'function' ? updater(current ?? []) : updater,
+  );
 }

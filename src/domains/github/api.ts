@@ -2,8 +2,6 @@ import { RequestError } from '@octokit/request-error';
 import type { Octokit } from '@octokit/rest';
 import type { RestEndpointMethodTypes } from '@octokit/rest';
 
-import { toErrorMessage } from '@/shared/errors';
-
 import { readGitHubToken, subscribeToGitHubTokenChanges } from './auth/token-storage';
 import { githubFetch } from './github-fetch';
 import { addRateLimitListener, getOctokitClient, resetOctokitClients } from './octokit';
@@ -17,26 +15,41 @@ export type GitHubPullRequestRef = {
 
 export type GitHubPullRequest = RestEndpointMethodTypes['pulls']['get']['response']['data'];
 
-export type GitHubPullRequestReviewComment =
-  RestEndpointMethodTypes['pulls']['listReviewComments']['response']['data'][number] & {
-    is_minimized?: boolean;
-    hidden?: boolean;
-    minimized_reason?: string | null;
-  };
+type RestReviewComment =
+  RestEndpointMethodTypes['pulls']['listReviewComments']['response']['data'][number];
 
-type ReviewCommentsFetchResult = {
-  comments: GitHubPullRequestReviewComment[];
-  loadError: string | null;
+export type GitHubPullRequestReviewComment = Pick<
+  RestReviewComment,
+  | 'id'
+  | 'body'
+  | 'path'
+  | 'side'
+  | 'line'
+  | 'start_line'
+  | 'original_line'
+  | 'original_start_line'
+  | 'in_reply_to_id'
+  | 'created_at'
+  | 'html_url'
+> & {
+  user: Pick<RestReviewComment['user'], 'login' | 'avatar_url'>;
+  thread_id?: string;
+  is_minimized?: boolean;
+  hidden?: boolean;
+  minimized_reason?: string | null;
 };
 
 export type GitHubPullRequestFile =
   RestEndpointMethodTypes['pulls']['listFiles']['response']['data'][number];
 
-export type PullRequestDiffData = {
+export type PullRequestDiffContent = {
   ref: GitHubPullRequestRef;
   pullRequest: GitHubPullRequest;
   files: GitHubPullRequestFile[];
   patch: string;
+};
+
+export type PullRequestDiffData = PullRequestDiffContent & {
   reviewComments: GitHubPullRequestReviewComment[];
   reviewCommentsLoadError: string | null;
 };
@@ -172,7 +185,7 @@ export async function fetchPullRequestHeadMeta(
 
 export async function fetchPullRequestDiffData(
   ref: GitHubPullRequestRef,
-): Promise<PullRequestDiffData> {
+): Promise<PullRequestDiffContent> {
   const octokit = await getOctokit();
   const { data: pullRequest } = await octokit.rest.pulls.get(pullParams(ref));
   return fetchPullRequestDiffDataBody(ref, pullRequest, octokit);
@@ -195,18 +208,15 @@ async function fetchPullRequestDiffDataBody(
   ref: GitHubPullRequestRef,
   pullRequest: GitHubPullRequest,
   octokit: Octokit,
-): Promise<PullRequestDiffData> {
+): Promise<PullRequestDiffContent> {
   const fileTotal = pullRequest.changed_files;
   const params = { ...pullParams(ref), per_page: 100 };
 
   updateLoadProgress({ phase: 'files', loaded: 0, total: fileTotal });
 
-  const [files, reviewCommentsResult] = await Promise.all([
-    paginatePullFiles(octokit, params, (loaded) => {
-      updateLoadProgress({ phase: 'files', loaded, total: fileTotal });
-    }),
-    fetchAllPullRequestReviewComments(octokit, params),
-  ]);
+  const files = await paginatePullFiles(octokit, params, (loaded) => {
+    updateLoadProgress({ phase: 'files', loaded, total: fileTotal });
+  });
 
   updateLoadProgress({ phase: 'diff', loaded: 0, total: 1 });
   const patch = await fetchAggregatePullRequestPatch(ref, octokit, pullRequest, files);
@@ -216,8 +226,6 @@ async function fetchPullRequestDiffDataBody(
     pullRequest,
     files,
     patch,
-    reviewComments: reviewCommentsResult.comments,
-    reviewCommentsLoadError: reviewCommentsResult.loadError,
   };
 }
 
@@ -252,29 +260,11 @@ async function paginateReviewComments(
   return comments;
 }
 
-/** Re-fetch all review comments for a PR (e.g. after publishing a batched review). */
-export async function fetchPullRequestReviewComments(
+export async function fetchRestPullRequestReviewComments(
   ref: GitHubPullRequestRef,
 ): Promise<GitHubPullRequestReviewComment[]> {
   const octokit = await getOctokit();
   return paginateReviewComments(octokit, { ...pullParams(ref), per_page: 100 });
-}
-
-async function fetchAllPullRequestReviewComments(
-  octokit: Octokit,
-  params: { owner: string; repo: string; pull_number: number; per_page: number },
-): Promise<ReviewCommentsFetchResult> {
-  try {
-    return {
-      comments: await paginateReviewComments(octokit, params),
-      loadError: null,
-    };
-  } catch (error: unknown) {
-    return {
-      comments: [],
-      loadError: toErrorMessage(error),
-    };
-  }
 }
 
 async function fetchAggregatePullRequestPatch(

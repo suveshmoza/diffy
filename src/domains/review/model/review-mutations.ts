@@ -4,6 +4,7 @@ import type {
   LineAnnotation,
   SelectedLineRange,
 } from '@pierre/diffs';
+import { replaceEqualDeep } from '@tanstack/react-query';
 
 import {
   createAnnotationForItem,
@@ -38,6 +39,24 @@ function areRangesEqual(left: SelectedLineRange, right: SelectedLineRange): bool
 
 export function hasDraftAnnotation(item: CodeViewItem<ReviewAnnotationMetadata>): boolean {
   return getAnnotations(item).some((annotation) => annotation.metadata?.kind === 'draft');
+}
+
+export function syncThreadAnnotations(
+  item: CodeViewItem<ReviewAnnotationMetadata>,
+  threads: ReviewAnnotation[],
+): CodeViewItem<ReviewAnnotationMetadata> {
+  const annotations = getAnnotations(item);
+  const existingThreads = annotations.filter(
+    (annotation) => annotation.metadata?.kind === 'thread',
+  );
+  if (replaceEqualDeep(existingThreads, threads) === existingThreads) {
+    return item;
+  }
+
+  const localAnnotations = annotations.filter(
+    (annotation) => annotation.metadata?.kind !== 'thread',
+  );
+  return withAnnotations(item, [...localAnnotations, ...threads]);
 }
 
 export function hasAnyDraftAnnotation(

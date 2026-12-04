@@ -29,7 +29,7 @@ export const HeaderStatusStrip = memo(function HeaderStatusStrip({
     if (reviewCommentsLoadError) {
       next.push({
         id: 'review-comments',
-        label: 'Review comments unavailable',
+        label: 'Review comment sync issue',
         title: reviewCommentsLoadError,
         tone: 'warning',
       });

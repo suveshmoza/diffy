@@ -25,6 +25,7 @@ import {
   type ReviewAnnotationMetadata,
   type ReviewThreadMetadata,
 } from '@/domains/code-view/model/comments';
+import { runCodeViewMutationPreservingScroll } from '@/domains/code-view/model/scroll-anchor';
 import { BinaryFilePanel } from '@/domains/diff/components/BinaryFilePanel';
 import { ImageDiffLightbox } from '@/domains/diff/components/ImageDiffLightbox';
 import { ImageDiffViewer } from '@/domains/diff/components/ImageDiffViewer';
@@ -75,6 +76,7 @@ import { useRestoreReviewSession } from '@/domains/review/hooks/useRestoreReview
 import { useReviewQueue } from '@/domains/review/hooks/useReviewQueue';
 import { useViewedFiles } from '@/domains/review/hooks/useViewedFiles';
 import { bindReplySession } from '@/domains/review/model/reply-session';
+import { syncThreadAnnotations } from '@/domains/review/model/review-mutations';
 import { ReviewProvider, type ReviewContextValue } from '@/domains/review/providers/ReviewContext';
 import {
   ReviewQueueProvider,
@@ -165,6 +167,39 @@ export function DiffOverlay({
     () => attachReviewCommentsToItems(codeViewItems?.items ?? [], reviewCommentMaps),
     [codeViewItems, reviewCommentMaps],
   );
+  const previousInlineThreads = useRef(reviewCommentMaps.inlineByItemId);
+
+  useEffect(() => {
+    const current = reviewCommentMaps.inlineByItemId;
+    const previous = previousInlineThreads.current;
+    previousInlineThreads.current = current;
+
+    const viewer = viewerRef.current;
+    if (!viewer || current === previous) {
+      return;
+    }
+
+    // CodeView only reads initialItems on mount. Update thread annotations on the live items.
+    const updatedItems: CodeViewItem<ReviewAnnotationMetadata>[] = [];
+    for (const id of new Set([...previous.keys(), ...current.keys()])) {
+      const item = viewer.getItem(id);
+      if (item) {
+        const updated = syncThreadAnnotations(item, current.get(id) ?? []);
+        if (updated !== item) {
+          updatedItems.push(updated);
+        }
+      }
+    }
+
+    if (updatedItems.length > 0) {
+      runCodeViewMutationPreservingScroll(viewer, () => {
+        for (const item of updatedItems) {
+          viewer.updateItem(item);
+        }
+      });
+    }
+  }, [reviewCommentMaps.inlineByItemId]);
+
   usePrefetchImageDiffs(data);
 
   useEffect(() => {

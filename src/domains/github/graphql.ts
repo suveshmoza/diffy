@@ -1,4 +1,8 @@
-import { getGitHubToken, type GitHubPullRequestRef } from './api';
+import {
+  getGitHubToken,
+  type GitHubPullRequestRef,
+  type GitHubPullRequestReviewComment,
+} from './api';
 import { githubFetch } from './github-fetch';
 import type {
   FileViewedState,
@@ -12,6 +16,110 @@ import type {
 import { updateRateLimitFromResponse } from './octokit';
 
 const GITHUB_GRAPHQL_URL = 'https://api.github.com/graphql';
+
+const reviewCommentPageFragment = `fragment ReviewCommentPage on PullRequestReviewCommentConnection {
+  pageInfo {
+    hasNextPage
+    endCursor
+  }
+  nodes {
+    fullDatabaseId
+    body
+    createdAt
+    url
+    state
+    isMinimized
+    minimizedReason
+    author {
+      login
+      avatarUrl
+    }
+    replyTo {
+      fullDatabaseId
+    }
+  }
+}`;
+
+const reviewThreadsQuery = `query ReviewThreads($owner: String!, $name: String!, $number: Int!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      reviewThreads(first: 100, after: $after) {
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        nodes {
+          id
+          isResolved
+          path
+          diffSide
+          line
+          startLine
+          originalLine
+          originalStartLine
+          comments(first: 20) {
+            ...ReviewCommentPage
+          }
+        }
+      }
+    }
+  }
+}
+${reviewCommentPageFragment}`;
+
+const reviewThreadRepliesQuery = `query ReviewThreadReplies($id: ID!, $after: String!) {
+  node(id: $id) {
+    ... on PullRequestReviewThread {
+      isResolved
+      comments(first: 100, after: $after) {
+        ...ReviewCommentPage
+      }
+    }
+  }
+}
+${reviewCommentPageFragment}`;
+
+type GraphQLConnection<T> = {
+  pageInfo: { hasNextPage: boolean; endCursor: string | null };
+  nodes: Array<T | null> | null;
+};
+
+type ReviewCommentDatabaseId = string | number | null;
+
+type ReviewCommentNode = {
+  fullDatabaseId: ReviewCommentDatabaseId;
+  body: string;
+  createdAt: string;
+  url: string;
+  state: 'PENDING' | 'SUBMITTED';
+  isMinimized: boolean;
+  minimizedReason: string | null;
+  author: { login: string; avatarUrl: string } | null;
+  replyTo: { fullDatabaseId: ReviewCommentDatabaseId } | null;
+};
+
+type ReviewThreadPage = {
+  isResolved: boolean;
+  comments: GraphQLConnection<ReviewCommentNode>;
+};
+
+type ReviewThreadNode = ReviewThreadPage & {
+  id: string;
+  path: string;
+  diffSide: 'LEFT' | 'RIGHT';
+  line: number | null;
+  startLine: number | null;
+  originalLine: number | null;
+  originalStartLine: number | null;
+};
+
+type ReviewThreadsQuery = {
+  repository: {
+    pullRequest: {
+      reviewThreads: GraphQLConnection<ReviewThreadNode>;
+    } | null;
+  } | null;
+};
 
 const viewedFilesQuery = `query ViewedFiles($owner: String!, $name: String!, $number: Int!, $after: String) {
   repository(owner: $owner, name: $name) {
@@ -102,6 +210,114 @@ async function graphqlRequest<TData, TVariables extends Record<string, unknown>>
   }
 
   return payload.data;
+}
+
+function appendReviewComments(
+  result: GitHubPullRequestReviewComment[],
+  thread: ReviewThreadNode,
+  page: GraphQLConnection<ReviewCommentNode>,
+): void {
+  for (const comment of page.nodes ?? []) {
+    if (comment?.fullDatabaseId == null || comment.state === 'PENDING') {
+      continue;
+    }
+
+    const replyToId = comment.replyTo?.fullDatabaseId;
+    result.push({
+      id: Number(comment.fullDatabaseId),
+      thread_id: thread.id,
+      body: comment.body,
+      path: thread.path,
+      side: thread.diffSide,
+      line: thread.line ?? undefined,
+      start_line: thread.startLine,
+      original_line: thread.originalLine ?? undefined,
+      original_start_line: thread.originalStartLine,
+      in_reply_to_id: replyToId == null ? undefined : Number(replyToId),
+      created_at: comment.createdAt,
+      html_url: comment.url,
+      user: {
+        login: comment.author?.login ?? 'ghost',
+        avatar_url: comment.author?.avatarUrl ?? '',
+      },
+      is_minimized: comment.isMinimized,
+      minimized_reason: comment.minimizedReason,
+    });
+  }
+}
+
+async function fetchReviewThreadComments(
+  thread: ReviewThreadNode,
+): Promise<GitHubPullRequestReviewComment[]> {
+  const comments: GitHubPullRequestReviewComment[] = [];
+  let page = thread.comments;
+
+  while (true) {
+    appendReviewComments(comments, thread, page);
+    if (!page.pageInfo.hasNextPage) {
+      return comments;
+    }
+
+    const data = await graphqlRequest<
+      { node: ReviewThreadPage | null },
+      { id: string; after: string }
+    >(reviewThreadRepliesQuery, { id: thread.id, after: nextReviewCursor(page.pageInfo) });
+    if (!data.node || data.node.isResolved) {
+      return [];
+    }
+
+    page = data.node.comments;
+  }
+}
+
+function nextReviewCursor(pageInfo: GraphQLConnection<unknown>['pageInfo']): string {
+  if (!pageInfo.endCursor) {
+    throw new GitHubGraphQLError('GitHub returned an incomplete review thread page.');
+  }
+  return pageInfo.endCursor;
+}
+
+export async function fetchUnresolvedReviewComments(
+  ref: GitHubPullRequestRef,
+): Promise<GitHubPullRequestReviewComment[]> {
+  const comments: GitHubPullRequestReviewComment[] = [];
+  const threadsWithMoreReplies: ReviewThreadNode[] = [];
+  let after: string | null = null;
+
+  do {
+    const variables = {
+      owner: ref.owner,
+      name: ref.repo,
+      number: ref.pullNumber,
+      after,
+    };
+    const data: ReviewThreadsQuery = await graphqlRequest(reviewThreadsQuery, variables);
+    const threads = data.repository?.pullRequest?.reviewThreads;
+    if (!threads) {
+      throw new GitHubGraphQLError('Pull request review threads not found.');
+    }
+
+    for (const thread of threads.nodes ?? []) {
+      if (!thread || thread.isResolved) {
+        continue;
+      }
+
+      if (thread.comments.pageInfo.hasNextPage) {
+        threadsWithMoreReplies.push(thread);
+      } else {
+        appendReviewComments(comments, thread, thread.comments);
+      }
+    }
+
+    after = threads.pageInfo.hasNextPage ? nextReviewCursor(threads.pageInfo) : null;
+  } while (after);
+
+  // Only threads that exceed their embedded first page need follow-up requests.
+  for (const thread of threadsWithMoreReplies) {
+    comments.push(...(await fetchReviewThreadComments(thread)));
+  }
+
+  return comments;
 }
 
 export type ViewedFilesResult = {

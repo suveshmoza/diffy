@@ -173,13 +173,14 @@ function buildReviewCommentThreads(
   comments: GitHubPullRequestReviewComment[],
 ): ReviewThreadMetadata[] {
   const byId = new Map(comments.map((comment) => [comment.id, comment]));
-  const threads = new Map<number, GitHubPullRequestReviewComment[]>();
+  const threads = new Map<number | string, GitHubPullRequestReviewComment[]>();
 
   for (const comment of comments) {
-    const root = getThreadRoot(comment, byId);
-    const bucket = threads.get(root.id) ?? [];
+    const root = comment.thread_id == null ? getThreadRoot(comment, byId) : comment;
+    const key = root.thread_id ?? root.id;
+    const bucket = threads.get(key) ?? [];
     bucket.push(comment);
-    threads.set(root.id, bucket);
+    threads.set(key, bucket);
   }
 
   const threadMetadata: ReviewThreadMetadata[] = [];
