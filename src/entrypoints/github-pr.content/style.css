@@ -16,6 +16,10 @@
   font-family: 'Open Sans', sans-serif;
   --diffs-header-font-family: 'Open Sans', sans-serif;
   --trees-font-family-override: 'Open Sans', sans-serif;
+  --gprv-review-text-size: 0.875rem;
+  --gprv-review-author-size: 0.8125rem;
+  --gprv-review-meta-size: 0.75rem;
+  --gprv-review-code-size: 0.8125rem;
 
   background: var(--background);
   border: none;
@@ -86,14 +90,31 @@
 
 /* Embed GitHub markdown styles in comment panes (see github-markdown-bridged.css). */
 .gprv-markdown.markdown-body {
+  font-family: var(--font-sans, 'Geist', system-ui, sans-serif);
+  font-size: var(--gprv-review-text-size);
+  line-height: 1.5;
+}
+
+/* Keep GitHub's Markdown structure while using the review pane's typography. */
+.gprv-markdown.markdown-body {
   background: transparent !important;
   box-sizing: border-box;
-  font-size: 14px;
+  color: var(--foreground);
   max-width: 100%;
   min-width: 0;
   overflow-wrap: anywhere;
   padding: 0;
   width: 100%;
+}
+
+.gprv-markdown.markdown-body :is(h1, h2) {
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.gprv-markdown.markdown-body :is(h3, h4, h5, h6) {
+  font-size: var(--gprv-review-text-size);
+  line-height: 1.4;
 }
 
 .gprv-markdown.markdown-body img {
@@ -111,6 +132,78 @@
   background-color: var(--trees-theme-input-bg, var(--secondary));
 }
 
+.gprv-markdown.markdown-body :is(code, pre) {
+  font-family: var(
+    --diffs-font-family,
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Monaco,
+    Consolas,
+    monospace
+  );
+  font-size: var(--gprv-review-code-size);
+  line-height: 1.5;
+}
+
+.gprv-markdown-code-block {
+  max-width: 100%;
+  margin-block: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--trees-theme-input-bg, var(--secondary));
+}
+
+.gprv-markdown-code-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 2.25rem;
+  padding: 3px 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: var(--gprv-review-meta-size);
+  overflow-wrap: anywhere;
+}
+
+.gprv-markdown.markdown-body .gprv-markdown-code-block pre {
+  margin: 0;
+  overflow: auto;
+  border-radius: 0 0 8px 8px;
+  padding: 8px 10px;
+}
+
+.gprv-markdown-code-line {
+  display: block;
+  white-space: pre;
+}
+
+.gprv-markdown.markdown-body .gprv-markdown-code-status {
+  margin: 0;
+  padding: 4px 10px;
+  color: var(--muted-foreground);
+  font-size: var(--gprv-review-meta-size);
+}
+
+.gprv-markdown-table {
+  max-width: 100%;
+  margin-block-end: 16px;
+  overflow-x: auto;
+}
+
+.gprv-markdown.markdown-body .gprv-markdown-table table {
+  display: table;
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+}
+
+.gprv-markdown-table:focus-visible,
+.gprv-markdown-code-block pre:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
 .gprv-markdown-suggestion {
   background: var(--trees-theme-input-bg, var(--secondary));
   border: 1px solid var(--trees-theme-sidebar-border, var(--border));
@@ -120,22 +213,23 @@
 }
 
 .gprv-markdown-suggestion-label {
-  align-items: baseline;
+  align-items: center;
   border-bottom: 1px solid var(--trees-theme-sidebar-border, var(--border));
   color: var(--foreground);
   display: flex;
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: var(--gprv-review-text-size);
   font-weight: 600;
   gap: 4px 10px;
   justify-content: space-between;
-  padding: 6px 10px;
+  min-block-size: 2.25rem;
+  padding: 4px 10px;
 }
 
 .gprv-markdown-suggestion-range,
 .gprv-markdown-suggestion-status {
   color: var(--muted-foreground);
-  font-size: 12px;
+  font-size: var(--gprv-review-meta-size);
   font-weight: 400;
 }
 
@@ -156,8 +250,6 @@
 
 .gprv-markdown.markdown-body .gprv-markdown-suggestion pre code {
   display: block;
-  font-size: 12px;
-  line-height: 1.5;
 }
 
 .gprv-markdown-suggestion-row {
@@ -197,20 +289,20 @@
 }
 
 .gprv-markdown-permalink-header {
-  align-items: baseline;
+  align-items: center;
   background: color-mix(in srgb, var(--trees-theme-input-bg, var(--secondary)) 70%, transparent);
   border-bottom: 1px solid var(--trees-theme-sidebar-border, var(--border));
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   justify-content: space-between;
-  padding: 6px 10px;
+  min-block-size: 2.25rem;
+  padding: 4px 10px;
 }
 
 .gprv-markdown-permalink-path {
   color: var(--foreground);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--gprv-review-meta-size);
   font-weight: 600;
   text-decoration: none;
 }
@@ -221,7 +313,7 @@
 
 .gprv-markdown-permalink-lines {
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: var(--gprv-review-meta-size);
   font-variant-numeric: tabular-nums;
 }
 
@@ -235,8 +327,6 @@
 .gprv-markdown-permalink-body code {
   background: transparent !important;
   display: block;
-  font-size: 12px;
-  line-height: 1.45;
   padding: 0;
 }
 

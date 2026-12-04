@@ -1,17 +1,23 @@
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import rehypeRaw from 'rehype-raw';
 import remarkGfm from 'remark-gfm';
 
 import type { GitHubPullRequestRef, GitHubPullRequestReviewComment } from '@/domains/github/api';
 import { preprocessGithubCommentAutolinks } from '@/domains/github/comments/autolinks';
+import { CodeSnippetText } from '@/domains/github/comments/CodeSnippetText';
 import { parseGitHubPermalink } from '@/domains/github/comments/parse-github-permalink';
 import { PermalinkCodeEmbed } from '@/domains/github/comments/PermalinkCodeEmbed';
+import { remarkCommentLineBreaks } from '@/domains/github/comments/remark-comment-line-breaks';
 import { SuggestionBlock } from '@/domains/github/comments/SuggestionBlock';
+import { useCodeSnippetHighlight } from '@/domains/github/comments/useCodeSnippetHighlight';
+import { Button } from '@/shared/ui/button';
 
 export type RenderGitHubCommentBodyOptions = {
   pullRequestRef?: GitHubPullRequestRef;
   suggestionComment?: GitHubPullRequestReviewComment;
+  suggestionOriginal?: string;
+  suggestionPath?: string;
 };
 
 const SuggestionContext = createContext<RenderGitHubCommentBodyOptions>({});
@@ -25,6 +31,8 @@ export function renderGitHubCommentBody(
       body={body}
       pullRequestRef={options?.pullRequestRef}
       suggestionComment={options?.suggestionComment}
+      suggestionOriginal={options?.suggestionOriginal}
+      suggestionPath={options?.suggestionPath}
     />
   );
 }
@@ -37,6 +45,8 @@ function GitHubCommentMarkdown({
   body,
   pullRequestRef,
   suggestionComment,
+  suggestionOriginal,
+  suggestionPath,
 }: GitHubCommentMarkdownProps) {
   const trimmed = body.trim();
   const markdown = useMemo(
@@ -44,8 +54,8 @@ function GitHubCommentMarkdown({
     [trimmed, pullRequestRef],
   );
   const suggestion = useMemo(
-    () => ({ pullRequestRef, suggestionComment }),
-    [pullRequestRef, suggestionComment],
+    () => ({ pullRequestRef, suggestionComment, suggestionOriginal, suggestionPath }),
+    [pullRequestRef, suggestionComment, suggestionOriginal, suggestionPath],
   );
 
   if (!trimmed) {
@@ -56,7 +66,7 @@ function GitHubCommentMarkdown({
     <div className='markdown-body gprv-markdown'>
       <SuggestionContext.Provider value={suggestion}>
         <ReactMarkdown
-          remarkPlugins={[remarkGfm]}
+          remarkPlugins={[remarkGfm, remarkCommentLineBreaks]}
           rehypePlugins={[rehypeRaw]}
           components={MARKDOWN_COMPONENTS}
         >
@@ -74,7 +84,25 @@ const MARKDOWN_COMPONENTS: Components = {
   input: MarkdownTaskCheckbox,
   pre: MarkdownPre,
   code: MarkdownCode,
+  table: MarkdownTable,
 };
+
+function MarkdownTable({
+  children,
+  node: _node,
+  ...props
+}: React.ComponentPropsWithoutRef<'table'> & { node?: unknown }) {
+  return (
+    <div
+      className='gprv-markdown-table'
+      tabIndex={0}
+      role='region'
+      aria-label='Comment table'
+    >
+      <table {...props}>{children}</table>
+    </div>
+  );
+}
 
 function SafeMarkdownLink({
   href,
@@ -167,7 +195,8 @@ function MarkdownCode({
   ...props
 }: React.ComponentPropsWithoutRef<'code'> & { node?: unknown }) {
   const language = getCodeLanguage(className);
-  const { pullRequestRef, suggestionComment } = useContext(SuggestionContext);
+  const { pullRequestRef, suggestionComment, suggestionOriginal, suggestionPath } =
+    useContext(SuggestionContext);
   const rawContent = children == null ? '' : String(children);
   const content = rawContent.replace(/\n$/, '');
   const isFenced = language != null || rawContent.includes('\n');
@@ -188,15 +217,72 @@ function MarkdownCode({
       <SuggestionBlock
         replacement={content}
         comment={suggestionComment}
+        selectedCode={suggestionOriginal}
+        path={suggestionPath}
         pullRequestRef={pullRequestRef}
       />
     );
   }
 
   return (
-    <pre>
-      <code className={className}>{content}</code>
-    </pre>
+    <MarkdownCodeBlock
+      content={content}
+      language={language}
+    />
+  );
+}
+
+function MarkdownCodeBlock({ content, language }: { content: string; language: string | null }) {
+  const tokens = useCodeSnippetHighlight('', language ? content : undefined, language ?? undefined);
+  const [copyStatus, setCopyStatus] = useState('');
+
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(content);
+      setCopyStatus('Code copied.');
+    } catch {
+      setCopyStatus('Could not copy. Select the code to copy it.');
+    }
+  }
+
+  return (
+    <div className='gprv-markdown-code-block'>
+      <div className='gprv-markdown-code-header'>
+        {language ? <span>{language}</span> : null}
+        <Button
+          type='button'
+          variant='ghost'
+          className='gprv-review-text ms-auto h-7'
+          onClick={() => void copyCode()}
+        >
+          Copy code
+        </Button>
+      </div>
+      {copyStatus ? (
+        <p
+          className='gprv-markdown-code-status'
+          role='status'
+        >
+          {copyStatus}
+        </p>
+      ) : null}
+      <pre
+        tabIndex={0}
+        role='region'
+        aria-label={language ? language + ' code' : 'Code block'}
+      >
+        <code>
+          {content.split('\n').map((line, index) => (
+            <CodeSnippetText
+              key={index}
+              className='gprv-markdown-code-line'
+              line={line}
+              tokens={tokens?.[index]}
+            />
+          ))}
+        </code>
+      </pre>
+    </div>
   );
 }
 

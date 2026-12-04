@@ -11,6 +11,8 @@ type SuggestionBlockProps = {
   replacement: string;
   comment?: GitHubPullRequestReviewComment;
   pullRequestRef?: GitHubPullRequestRef;
+  selectedCode?: string;
+  path?: string;
 };
 
 type SuggestionPreviewProps = {
@@ -21,10 +23,17 @@ type SuggestionPreviewProps = {
   isLoading?: boolean;
 };
 
-export function SuggestionBlock({ replacement, comment, pullRequestRef }: SuggestionBlockProps) {
+export function SuggestionBlock({
+  replacement,
+  comment,
+  pullRequestRef,
+  selectedCode,
+  path: selectedPath,
+}: SuggestionBlockProps) {
   const range = comment ? getSuggestionRange(comment) : null;
-  const path = comment?.path;
-  const original = range ? readSuggestionOriginal(comment?.diff_hunk, range) : undefined;
+  const path = comment?.path ?? selectedPath;
+  const original =
+    selectedCode ?? (range ? readSuggestionOriginal(comment?.diff_hunk, range) : undefined);
   const rangeLabel = range
     ? range.startLine === range.endLine
       ? `Line ${range.startLine}`

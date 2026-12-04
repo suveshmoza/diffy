@@ -1,6 +1,7 @@
 import {
   getFiletypeFromFileName,
   getSharedHighlighter,
+  type SupportedLanguages,
   type ThemedToken,
   type ThemesType,
   type ThemeTypes,
@@ -34,10 +35,12 @@ function highlightKey(path: string, contents: string, themeName: string): string
 export function useCodeSnippetHighlight(
   path: string,
   contents: string | undefined,
+  language?: string,
 ): ThemedToken[][] | null {
   const diffTheme = useDiffThemeProps();
   const themeName = activeThemeName(diffTheme.theme, diffTheme.themeType);
-  const key = contents == null ? null : highlightKey(path, contents, themeName);
+  const lang = (language as SupportedLanguages | undefined) ?? getFiletypeFromFileName(path);
+  const key = contents == null ? null : highlightKey(lang, contents, themeName);
   const [result, setResult] = useState<HighlightResult | null>(null);
 
   useEffect(() => {
@@ -46,7 +49,6 @@ export function useCodeSnippetHighlight(
     }
 
     let cancelled = false;
-    const lang = getFiletypeFromFileName(path);
 
     void (async () => {
       try {
@@ -74,7 +76,7 @@ export function useCodeSnippetHighlight(
     return () => {
       cancelled = true;
     };
-  }, [contents, diffTheme.theme, key, path, themeName]);
+  }, [contents, diffTheme.theme, key, lang, themeName]);
 
   if (key == null || result?.key !== key) {
     return null;
