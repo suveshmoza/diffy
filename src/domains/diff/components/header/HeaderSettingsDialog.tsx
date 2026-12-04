@@ -4,6 +4,7 @@ import { IconCode, IconGearFill, IconImage, IconThemes, IconType, IconX } from '
 import { useSyncExternalStore } from 'react';
 
 import type { CodeViewDisplayPrefs } from '@/domains/diff/prefs/display-prefs';
+import type { FileCollapsePrefs } from '@/domains/diff/prefs/file-collapse-prefs';
 import { useOverlayPortalContainer } from '@/shared/overlay-portal-context';
 import { Button } from '@/shared/ui/button';
 
@@ -12,6 +13,7 @@ import {
   FontDisplaySettings,
   ImageDisplaySettings,
 } from './DisplaySettingsPanel';
+import { FileCollapseSettings } from './FileCollapseSettings';
 import { ThemeSettings } from './ThemeSettings';
 
 const SETTINGS_TABS = [
@@ -32,11 +34,15 @@ function subscribeToCompactLayout(onChange: () => void) {
 type HeaderSettingsDialogProps = {
   displayPrefs: CodeViewDisplayPrefs;
   onDisplayPrefsChange: (partial: Partial<CodeViewDisplayPrefs>) => void;
+  collapsePrefs: FileCollapsePrefs | null;
+  onSaveCollapsePrefs: (prefs: FileCollapsePrefs) => Promise<void>;
 };
 
 export function HeaderSettingsDialog({
   displayPrefs,
   onDisplayPrefsChange,
+  collapsePrefs,
+  onSaveCollapsePrefs,
 }: HeaderSettingsDialogProps) {
   const portal = useOverlayPortalContainer();
   const compact = useSyncExternalStore(
@@ -121,6 +127,12 @@ export function HeaderSettingsDialog({
                   </h2>
                   {value === 'theme' && <ThemeSettings />}
                   {value === 'diff' && <DiffDisplaySettings {...displayProps} />}
+                  {value === 'diff' && collapsePrefs && (
+                    <FileCollapseSettings
+                      prefs={collapsePrefs}
+                      onSave={onSaveCollapsePrefs}
+                    />
+                  )}
                   {value === 'fonts' && <FontDisplaySettings {...displayProps} />}
                   {value === 'images' && <ImageDisplaySettings {...displayProps} />}
                 </Tabs.Panel>

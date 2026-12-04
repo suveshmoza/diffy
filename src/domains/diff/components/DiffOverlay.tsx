@@ -53,6 +53,13 @@ import {
   writeCodeViewDisplayPrefs,
   type CodeViewDisplayPrefs,
 } from '@/domains/diff/prefs/display-prefs';
+import {
+  createFileCollapseMatcher,
+  DEFAULT_FILE_COLLAPSE_PREFS,
+  readFileCollapsePrefs,
+  writeFileCollapsePrefs,
+  type FileCollapsePrefs,
+} from '@/domains/diff/prefs/file-collapse-prefs';
 import { ensureGoogleFontsLoaded, resolveFontCssVariables } from '@/domains/diff/prefs/font-prefs';
 import { MAX_SIDEBAR_WIDTH, MIN_SIDEBAR_WIDTH } from '@/domains/diff/prefs/layout-prefs';
 import { useSidebarContext, MOBILE_SIDEBAR_QUERY } from '@/domains/diff/providers/SidebarContext';
@@ -126,6 +133,7 @@ export function DiffOverlay({
   const [displayPrefs, setDisplayPrefs] = useState<CodeViewDisplayPrefs>(
     DEFAULT_CODE_VIEW_DISPLAY_PREFS,
   );
+  const [collapsePrefs, setCollapsePrefs] = useState<FileCollapsePrefs | null>(null);
   const {
     diffLayout,
     sidebarWidth,
@@ -166,6 +174,19 @@ export function DiffOverlay({
     () => attachReviewCommentsToItems(codeViewItems?.items ?? [], reviewCommentMaps),
     [codeViewItems, reviewCommentMaps],
   );
+  const defaultCollapseMatcher = useMemo(
+    () => (collapsePrefs ? createFileCollapseMatcher(collapsePrefs) : null),
+    [collapsePrefs],
+  );
+  // Seed a new view without changing files the reviewer has already expanded or collapsed.
+  const initialItems = useMemo(() => {
+    if (!defaultCollapseMatcher) return itemsWithReviewComments;
+    return itemsWithReviewComments.map((item) =>
+      !item.collapsed && defaultCollapseMatcher(getItemPath(item))
+        ? { ...item, collapsed: true }
+        : item,
+    );
+  }, [itemsWithReviewComments, defaultCollapseMatcher]);
   const previousInlineThreads = useRef(reviewCommentMaps.inlineByItemId);
 
   useEffect(() => {
@@ -221,6 +242,23 @@ export function DiffOverlay({
 
   useEffect(() => {
     ensureGoogleFontsLoaded();
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void readFileCollapsePrefs()
+      .catch(() => DEFAULT_FILE_COLLAPSE_PREFS)
+      .then((prefs) => {
+        if (!cancelled) setCollapsePrefs(prefs);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const saveCollapsePrefs = useCallback(async (prefs: FileCollapsePrefs) => {
+    await writeFileCollapsePrefs(prefs);
+    setCollapsePrefs(prefs);
   }, []);
 
   const { isSidebarCollapsed, closeSidebar } = useSidebarContext();
@@ -292,7 +330,11 @@ export function DiffOverlay({
   const isCodeViewHostReady = useCodeViewHostReady(codeViewHostRef);
   const isDiffThemeReady = useDiffThemeReady();
   const isCodeViewMounted =
-    isCodeViewHostReady && isThemeReady && isDiffThemeReady && codeViewItems != null;
+    isCodeViewHostReady &&
+    isThemeReady &&
+    isDiffThemeReady &&
+    codeViewItems != null &&
+    collapsePrefs != null;
 
   const itemById = useMemo(() => {
     if (!codeViewItems) {
@@ -701,10 +743,10 @@ export function DiffOverlay({
     [codeViewItems, computeAllCollapsed, setItemCollapsed, setAllCollapsed, viewedFiles],
   );
 
-  const didInitialViewedCollapseRef = useRef(false);
+  const viewedCollapseGeneration = useRef<number | null>(null);
   useEffect(() => {
     if (
-      didInitialViewedCollapseRef.current ||
+      viewedCollapseGeneration.current === refreshGeneration ||
       !isCodeViewMounted ||
       !codeViewItems ||
       !viewedFiles.isReady
@@ -712,7 +754,7 @@ export function DiffOverlay({
       return;
     }
 
-    didInitialViewedCollapseRef.current = true;
+    viewedCollapseGeneration.current = refreshGeneration;
     for (const [path, state] of viewedFiles.viewedByPath) {
       if (state !== 'VIEWED') {
         continue;
@@ -726,6 +768,7 @@ export function DiffOverlay({
     setAllCollapsed(computeAllCollapsed());
   }, [
     isCodeViewMounted,
+    refreshGeneration,
     codeViewItems,
     viewedFiles.isReady,
     viewedFiles.viewedByPath,
@@ -962,6 +1005,8 @@ export function DiffOverlay({
               canReview={viewedFiles.hasToken}
               onDiffLayoutChange={updateDiffLayout}
               onDisplayPrefsChange={updateDisplayPrefs}
+              collapsePrefs={collapsePrefs}
+              onSaveCollapsePrefs={saveCollapsePrefs}
               onRefresh={handleRefresh}
               isRefreshing={isRefreshing}
               onClose={handleCloseOverlay}
@@ -1112,7 +1157,7 @@ export function DiffOverlay({
                           <ThemedCodeView<ReviewAnnotationMetadata>
                             key={`codeview-${refreshGeneration}`}
                             ref={viewerRef}
-                            initialItems={itemsWithReviewComments}
+                            initialItems={initialItems}
                             className='gprv-code-view'
                             style={codeViewStyle}
                             renderAnnotation={renderReviewAnnotation}

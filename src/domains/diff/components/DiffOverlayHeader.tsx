@@ -2,6 +2,7 @@ import { IconConvo, IconRefresh, IconSidebarLeft, IconSidebarLeftOpen, IconX } f
 import { memo } from 'react';
 
 import type { CodeViewDisplayPrefs } from '@/domains/diff/prefs/display-prefs';
+import type { FileCollapsePrefs } from '@/domains/diff/prefs/file-collapse-prefs';
 import type { DiffLayout } from '@/domains/diff/prefs/layout-prefs';
 import { useSidebarContext } from '@/domains/diff/providers/SidebarContext';
 import { type GitHubPullRequest, type RateLimitState } from '@/domains/github/api';
@@ -28,6 +29,8 @@ type DiffOverlayHeaderProps = {
   canReview?: boolean;
   onDiffLayoutChange: (layout: DiffLayout) => void;
   onDisplayPrefsChange: (partial: Partial<CodeViewDisplayPrefs>) => void;
+  collapsePrefs: FileCollapsePrefs | null;
+  onSaveCollapsePrefs: (prefs: FileCollapsePrefs) => Promise<void>;
   onRefresh?: () => void;
   isRefreshing?: boolean;
   onClose: () => void;
@@ -46,6 +49,8 @@ export const DiffOverlayHeader = memo(function DiffOverlayHeader({
   canReview = false,
   onDiffLayoutChange,
   onDisplayPrefsChange,
+  collapsePrefs,
+  onSaveCollapsePrefs,
   onRefresh,
   isRefreshing = false,
   onClose,
@@ -177,6 +182,8 @@ export const DiffOverlayHeader = memo(function DiffOverlayHeader({
           <HeaderSettingsDialog
             displayPrefs={displayPrefs}
             onDisplayPrefsChange={onDisplayPrefsChange}
+            collapsePrefs={collapsePrefs}
+            onSaveCollapsePrefs={onSaveCollapsePrefs}
           />
 
           {!isStandalone ? (
