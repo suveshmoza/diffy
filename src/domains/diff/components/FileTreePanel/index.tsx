@@ -235,20 +235,18 @@ export function FileTreePanel({
         <SidebarPrStats
           pullRequest={pullRequest}
           reviewCommentCount={reviewCommentCount}
+          viewedFileProgress={
+            showReviewProgressSkeleton ? (
+              <ReviewProgressSkeleton />
+            ) : showReviewProgress ? (
+              <ReviewProgress
+                viewed={reviewProgress.viewed}
+                total={reviewProgress.total}
+                onJumpToNextUnviewed={onJumpToNextUnviewed}
+              />
+            ) : null
+          }
         />
-        {showReviewProgressSkeleton ? (
-          <div className='px-3 pb-0.5'>
-            <ReviewProgressSkeleton />
-          </div>
-        ) : showReviewProgress ? (
-          <div className='px-3 pb-0.5'>
-            <ReviewProgress
-              viewed={reviewProgress.viewed}
-              total={reviewProgress.total}
-              onJumpToNextUnviewed={onJumpToNextUnviewed}
-            />
-          </div>
-        ) : null}
       </div>
       <FileTreeSearchHeader
         inputRef={searchInputRef}

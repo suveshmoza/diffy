@@ -1,5 +1,5 @@
 import { IconComment, IconFiles } from '@pierre/icons';
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 
 import type { GitHubPullRequest } from '@/domains/github/api';
 import { cn } from '@/shared/utils';
@@ -15,11 +15,13 @@ const pluralize = (value: number, one: string, many: string) => (value === 1 ? o
 type SidebarPrStatsProps = {
   pullRequest: GitHubPullRequest;
   reviewCommentCount: number;
+  viewedFileProgress?: ReactNode;
 };
 
 export const SidebarPrStats = memo(function SidebarPrStats({
   pullRequest,
   reviewCommentCount,
+  viewedFileProgress,
 }: SidebarPrStatsProps) {
   const { changed_files: files, additions, deletions } = pullRequest;
 
@@ -59,16 +61,19 @@ export const SidebarPrStats = memo(function SidebarPrStats({
         </span>
       </div>
 
-      <div
-        aria-hidden
-        className={cn(
-          'inline-flex items-center gap-1 text-xs tabular-nums text-muted-foreground',
-          reviewCommentCount === 0 && 'opacity-60',
-        )}
-        title={`${exact.format(reviewCommentCount)} review ${pluralize(reviewCommentCount, 'comment', 'comments')}`}
-      >
-        <IconComment size={14} />
-        <span>{formatCount(reviewCommentCount)}</span>
+      <div className='ms-auto inline-flex shrink-0 items-center gap-1.5'>
+        <div
+          aria-hidden
+          className={cn(
+            'inline-flex items-center gap-1 text-xs tabular-nums text-muted-foreground',
+            reviewCommentCount === 0 && 'opacity-60',
+          )}
+          title={`${exact.format(reviewCommentCount)} review ${pluralize(reviewCommentCount, 'comment', 'comments')}`}
+        >
+          <IconComment size={14} />
+          <span>{formatCount(reviewCommentCount)}</span>
+        </div>
+        {viewedFileProgress}
       </div>
     </div>
   );
