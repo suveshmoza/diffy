@@ -3,6 +3,7 @@ import { memo, useMemo } from 'react';
 
 import type { ReviewThreadMetadata } from '@/domains/code-view/model/comments';
 import { Badge } from '@/shared/ui/badge';
+import { Hint } from '@/shared/ui/hint';
 
 import { HeaderReviewCommentThread } from './ReviewCommentThread';
 
@@ -36,13 +37,14 @@ export const OrphanedReviewCommentsBadge = memo(function OrphanedReviewCommentsB
 
   return (
     <div className='grid max-w-full items-start justify-items-start gap-2'>
-      <Badge
-        variant='outline'
-        className='h-auto border-primary/30 bg-primary/10 px-2 py-1 text-[11px] font-semibold text-primary'
-        title={`${commentCount.toLocaleString()} ${label} on earlier revisions of this file`}
-      >
-        {commentCount} outdated
-      </Badge>
+      <Hint content={`${commentCount.toLocaleString()} ${label} on earlier revisions of this file`}>
+        <Badge
+          variant='outline'
+          className='h-auto border-primary/30 bg-primary/10 px-2 py-1 text-[11px] font-semibold text-primary'
+        >
+          {commentCount} outdated
+        </Badge>
+      </Hint>
       {threadAnnotations.map(({ thread, annotation }) => (
         <HeaderReviewCommentThread
           key={thread.comments[0]?.id ?? thread.comments.map((comment) => comment.id).join('-')}

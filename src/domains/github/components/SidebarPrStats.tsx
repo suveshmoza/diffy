@@ -2,14 +2,16 @@ import { IconComment, IconFiles } from '@pierre/icons';
 import { memo, type ReactNode } from 'react';
 
 import type { GitHubPullRequest } from '@/domains/github/api';
+import { Hint } from '@/shared/ui/hint';
 import { cn } from '@/shared/utils';
 
 const exact = new Intl.NumberFormat('en');
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 
 // Keep small numbers exact, abbreviate huge ones so large PRs don't overflow the sidebar.
+const shouldAbbreviate = (value: number) => value >= 10_000;
 const formatCount = (value: number) =>
-  value >= 10_000 ? compact.format(value) : exact.format(value);
+  shouldAbbreviate(value) ? compact.format(value) : exact.format(value);
 const pluralize = (value: number, one: string, many: string) => (value === 1 ? one : many);
 
 type SidebarPrStatsProps = {
@@ -29,8 +31,9 @@ export const SidebarPrStats = memo(function SidebarPrStats({
     `${files} ${pluralize(files, 'file', 'files')} changed`,
     `${additions} ${pluralize(additions, 'addition', 'additions')}`,
     `${deletions} ${pluralize(deletions, 'deletion', 'deletions')}`,
-    `${reviewCommentCount} review ${pluralize(reviewCommentCount, 'comment', 'comments')}`,
   ].join(', ');
+
+  const commentSummary = `${exact.format(reviewCommentCount)} review ${pluralize(reviewCommentCount, 'comment', 'comments')}`;
 
   return (
     <div className='flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 pt-2'>
@@ -47,32 +50,33 @@ export const SidebarPrStats = memo(function SidebarPrStats({
         <span className='text-muted-foreground'>
           {formatCount(files)} {pluralize(files, 'file', 'files')}
         </span>
-        <span
-          className='text-green-500'
-          title={`${exact.format(additions)} additions`}
+        <Hint
+          content={shouldAbbreviate(additions) ? `${exact.format(additions)} additions` : undefined}
         >
-          +{formatCount(additions)}
-        </span>
-        <span
-          className='text-red-500'
-          title={`${exact.format(deletions)} deletions`}
+          <span className='text-green-500'>+{formatCount(additions)}</span>
+        </Hint>
+        <Hint
+          content={shouldAbbreviate(deletions) ? `${exact.format(deletions)} deletions` : undefined}
         >
-          −{formatCount(deletions)}
-        </span>
+          <span className='text-red-500'>−{formatCount(deletions)}</span>
+        </Hint>
       </div>
 
       <div className='ms-auto inline-flex shrink-0 items-center gap-1.5'>
-        <div
-          aria-hidden
-          className={cn(
-            'inline-flex items-center gap-1 text-xs tabular-nums text-muted-foreground',
-            reviewCommentCount === 0 && 'opacity-60',
-          )}
-          title={`${exact.format(reviewCommentCount)} review ${pluralize(reviewCommentCount, 'comment', 'comments')}`}
-        >
-          <IconComment size={14} />
-          <span>{formatCount(reviewCommentCount)}</span>
-        </div>
+        <Hint content={commentSummary}>
+          <span
+            role='img'
+            aria-label={commentSummary}
+            tabIndex={0}
+            className={cn(
+              'inline-flex items-center gap-1 text-xs tabular-nums text-muted-foreground',
+              reviewCommentCount === 0 && 'opacity-60',
+            )}
+          >
+            <IconComment size={14} />
+            <span>{formatCount(reviewCommentCount)}</span>
+          </span>
+        </Hint>
         {viewedFileProgress}
       </div>
     </div>

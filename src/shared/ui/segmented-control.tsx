@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { Hint } from '@/shared/ui/hint';
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group';
 import { cn } from '@/shared/utils';
 
@@ -47,33 +48,36 @@ export function SegmentedControl<T extends string | number>({
       className={cn(wrap && 'h-auto flex-wrap')}
     >
       {options.map((option) => (
-        <ToggleGroupItem
+        <Hint
           key={option.value}
-          value={String(option.value)}
-          aria-label={showLabels ? undefined : option.label}
-          title={option.label}
-          size='default'
-          className={cn(
-            'not-aria-pressed:bg-transparent not-aria-pressed:hover:bg-muted/70 not-aria-pressed:hover:text-foreground',
-            'aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm',
-            'aria-pressed:hover:bg-background aria-pressed:hover:text-foreground',
-            !showLabels && 'px-2',
-          )}
+          content={showLabels ? undefined : option.label}
         >
-          {option.icon || showLabels ? (
-            <span className='inline-flex items-center gap-1.5'>
-              {option.icon ? (
-                <span
-                  className='inline-flex shrink-0'
-                  aria-hidden='true'
-                >
-                  {option.icon}
-                </span>
-              ) : null}
-              {showLabels ? <span>{option.label}</span> : null}
-            </span>
-          ) : null}
-        </ToggleGroupItem>
+          <ToggleGroupItem
+            value={String(option.value)}
+            aria-label={showLabels ? undefined : option.label}
+            size='default'
+            className={cn(
+              'not-aria-pressed:bg-transparent not-aria-pressed:hover:bg-muted/70 not-aria-pressed:hover:text-foreground',
+              'aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm',
+              'aria-pressed:hover:bg-background aria-pressed:hover:text-foreground',
+              !showLabels && 'px-2',
+            )}
+          >
+            {option.icon || showLabels ? (
+              <span className='inline-flex items-center gap-1.5'>
+                {option.icon ? (
+                  <span
+                    className='inline-flex shrink-0'
+                    aria-hidden='true'
+                  >
+                    {option.icon}
+                  </span>
+                ) : null}
+                {showLabels ? <span>{option.label}</span> : null}
+              </span>
+            ) : null}
+          </ToggleGroupItem>
+        </Hint>
       ))}
     </ToggleGroup>
   );

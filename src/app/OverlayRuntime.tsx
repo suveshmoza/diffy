@@ -10,6 +10,7 @@ import { OVERLAY_LAYOUT_KICK_EVENT } from '@/domains/overlay/messages';
 import { clearAllReviewSessions } from '@/domains/review/state/review-session';
 import { ThemeControllerProvider } from '@/domains/theming/providers/ThemeControllerProvider';
 import { queryClient } from '@/shared/query-client';
+import { TooltipProvider } from '@/shared/ui/tooltip';
 
 export type MountOverlayOptions = {
   container: HTMLElement;
@@ -28,11 +29,13 @@ function OverlayRuntime({ pullRequestUrl, onClose }: OverlayRuntimeProps) {
       <ThemeControllerProvider>
         <PersistentWorkerPoolShell>
           {pullRequestUrl ? (
-            <App
-              key={pullRequestUrl}
-              pullRequestUrl={pullRequestUrl}
-              onClose={onClose}
-            />
+            <TooltipProvider>
+              <App
+                key={pullRequestUrl}
+                pullRequestUrl={pullRequestUrl}
+                onClose={onClose}
+              />
+            </TooltipProvider>
           ) : null}
         </PersistentWorkerPoolShell>
         <PreloadHighlighter />

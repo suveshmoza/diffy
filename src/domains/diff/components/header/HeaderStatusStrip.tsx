@@ -3,6 +3,7 @@ import { memo, useMemo } from 'react';
 
 import type { RateLimitState } from '@/domains/github/api';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { Hint } from '@/shared/ui/hint';
 import { cn } from '@/shared/utils';
 
 type HeaderStatusStripProps = {
@@ -81,7 +82,14 @@ export const HeaderStatusStrip = memo(function HeaderStatusStrip({
         {items.map((item, index) => (
           <span key={item.id}>
             {index > 0 ? <span className='text-muted-foreground'> · </span> : null}
-            <span title={item.title}>{item.label}</span>
+            <Hint content={item.title}>
+              <span
+                tabIndex={0}
+                aria-description={item.title}
+              >
+                {item.label}
+              </span>
+            </Hint>
           </span>
         ))}
       </AlertDescription>

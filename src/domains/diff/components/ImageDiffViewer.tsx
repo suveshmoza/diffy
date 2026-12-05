@@ -16,6 +16,7 @@ import type {
 import { IconSpinner } from '@/shared/icons/Spinner';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
+import { Hint } from '@/shared/ui/hint';
 
 type ImageDiffViewerProps = {
   file: GitHubPullRequestFile;
@@ -87,17 +88,18 @@ export function ImageDiffViewer({
               className='group/frame relative flex min-h-40 max-h-[min(70vh,720px)] items-center justify-center overflow-auto bg-transparent p-3 data-checkerboard:bg-background data-checkerboard:bg-[linear-gradient(45deg,color-mix(in_srgb,var(--foreground)_8%,transparent)_25%,transparent_25%),linear-gradient(-45deg,color-mix(in_srgb,var(--foreground)_8%,transparent)_25%,transparent_25%),linear-gradient(45deg,transparent_75%,color-mix(in_srgb,var(--foreground)_8%,transparent)_75%),linear-gradient(-45deg,transparent_75%,color-mix(in_srgb,var(--foreground)_8%,transparent)_75%)] data-checkerboard:bg-position-[0_0,0_8px,8px_-8px,-8px_0] data-checkerboard:bg-size-[16px_16px]'
               data-checkerboard={checkerboard ? '' : undefined}
             >
-              <Button
-                type='button'
-                variant='outline'
-                size='icon-sm'
-                className='absolute top-2 right-2 z-1 bg-background/85 opacity-0 backdrop-blur-sm transition-opacity group-hover/frame:opacity-100 focus-visible:opacity-100'
-                aria-label={`Expand ${file.filename} image comparison`}
-                title='Expand image comparison'
-                onClick={() => onExpand(file.filename)}
-              >
-                <IconArrowsExpand size={16} />
-              </Button>
+              <Hint content='Expand image comparison'>
+                <Button
+                  type='button'
+                  variant='outline'
+                  size='icon-sm'
+                  className='absolute top-2 right-2 z-1 bg-background/85 opacity-0 backdrop-blur-sm transition-opacity group-hover/frame:opacity-100 focus-visible:opacity-100'
+                  aria-label={`Expand ${file.filename} image comparison`}
+                  onClick={() => onExpand(file.filename)}
+                >
+                  <IconArrowsExpand size={16} />
+                </Button>
+              </Hint>
               <img
                 className='block h-auto max-h-[min(66vh,680px)] w-auto max-w-full object-contain'
                 src={source.url}

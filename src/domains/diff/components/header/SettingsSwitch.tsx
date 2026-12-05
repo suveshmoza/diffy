@@ -12,7 +12,6 @@ export function SettingsSwitch({ checked, onChange, label }: SettingsSwitchProps
       checked={checked}
       onCheckedChange={onChange}
       aria-label={label}
-      title={label}
     />
   );
 }

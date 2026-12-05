@@ -1,4 +1,5 @@
 import { Button } from '@/shared/ui/button';
+import { Hint } from '@/shared/ui/hint';
 import { cn } from '@/shared/utils';
 
 const fileCount = new Intl.NumberFormat('en');
@@ -53,29 +54,32 @@ export function ReviewProgress({ viewed, total, onJumpToNextUnviewed }: ReviewPr
 
   if (isComplete) {
     return (
-      <span
-        role='img'
-        aria-label={summary}
-        title={summary}
-        className='grid size-6 place-items-center'
-      >
-        {ring}
-      </span>
+      <Hint content={summary}>
+        <span
+          role='img'
+          tabIndex={0}
+          aria-label={summary}
+          className='grid size-6 place-items-center'
+        >
+          {ring}
+        </span>
+      </Hint>
     );
   }
 
   const jumpLabel = `${summary}. Jump to next unviewed file`;
   return (
-    <Button
-      type='button'
-      variant='ghost'
-      size='icon-xs'
-      onClick={onJumpToNextUnviewed}
-      title={jumpLabel}
-      aria-label={jumpLabel}
-    >
-      {ring}
-    </Button>
+    <Hint content={jumpLabel}>
+      <Button
+        type='button'
+        variant='ghost'
+        size='icon-xs'
+        onClick={onJumpToNextUnviewed}
+        aria-label={jumpLabel}
+      >
+        {ring}
+      </Button>
+    </Hint>
   );
 }
 

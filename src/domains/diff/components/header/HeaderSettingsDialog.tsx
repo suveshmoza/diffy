@@ -7,6 +7,7 @@ import type { CodeViewDisplayPrefs } from '@/domains/diff/prefs/display-prefs';
 import type { FileCollapsePrefs } from '@/domains/diff/prefs/file-collapse-prefs';
 import { useOverlayPortalContainer } from '@/shared/overlay-portal-context';
 import { Button } from '@/shared/ui/button';
+import { Hint } from '@/shared/ui/hint';
 
 import {
   DiffDisplaySettings,
@@ -54,19 +55,23 @@ export function HeaderSettingsDialog({
 
   return (
     <Dialog.Root>
-      <Dialog.Trigger
-        render={
-          <Button
-            type='button'
-            variant='ghost'
-            size='icon-sm'
-          />
-        }
-        aria-label='Settings'
-        title='Settings'
+      <Hint
+        content='Settings'
+        side='bottom'
       >
-        <IconGearFill aria-hidden='true' />
-      </Dialog.Trigger>
+        <Dialog.Trigger
+          render={
+            <Button
+              type='button'
+              variant='ghost'
+              size='icon-sm'
+            />
+          }
+          aria-label='Settings'
+        >
+          <IconGearFill aria-hidden='true' />
+        </Dialog.Trigger>
+      </Hint>
       <Dialog.Portal container={portal ?? undefined}>
         <Dialog.Backdrop className='fixed inset-0 z-2147483647 bg-black/55' />
         <Dialog.Viewport className='pointer-events-none fixed inset-0 z-2147483647 grid grid-rows-[minmax(0,1fr)] place-items-center p-2 min-[36rem]:p-4'>
@@ -86,7 +91,6 @@ export function HeaderSettingsDialog({
                   />
                 }
                 aria-label='Close settings'
-                title='Close settings'
                 className='pointer-events-auto text-[color:var(--gprv-settings-muted)]'
               >
                 <IconX aria-hidden='true' />

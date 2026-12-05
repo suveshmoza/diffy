@@ -32,6 +32,7 @@ import type {
 import { IconChevronLeft, IconChevronRight } from '@/shared/icons/Chevron';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
+import { Hint } from '@/shared/ui/hint';
 import { Label } from '@/shared/ui/label';
 import { SegmentedControl } from '@/shared/ui/segmented-control';
 import { cn } from '@/shared/utils';
@@ -181,7 +182,6 @@ export function ImageDiffLightbox({
             size='icon-sm'
             className='col-start-2 row-span-2 row-start-1'
             aria-label='Close image comparison'
-            title='Close (Esc)'
             onClick={onClose}
           >
             <IconX size={18} />
@@ -238,16 +238,17 @@ export function ImageDiffLightbox({
             >
               <IconPlus size={17} />
             </Button>
-            <Button
-              type='button'
-              variant='outline'
-              size='icon-sm'
-              aria-label='Fit image'
-              title='Fit'
-              onClick={resetTransform}
-            >
-              <IconMagnifyingGlassFocus size={17} />
-            </Button>
+            <Hint content='Fit'>
+              <Button
+                type='button'
+                variant='outline'
+                size='icon-sm'
+                aria-label='Fit image'
+                onClick={resetTransform}
+              >
+                <IconMagnifyingGlassFocus size={17} />
+              </Button>
+            </Hint>
             <Button
               type='button'
               variant='outline'
@@ -267,20 +268,21 @@ export function ImageDiffLightbox({
             Checkerboard
           </Label>
           {hasBoth ? (
-            <Button
-              type='button'
-              variant='outline'
-              size='xs'
-              className='text-[11px]'
-              aria-pressed={blinkActive}
-              title='Toggle before/after (Space)'
-              onClick={() => {
-                setBlinkActive(true);
-                setBlinkAfter((current) => !current);
-              }}
-            >
-              Blink: {blinkAfter ? 'after' : 'before'}
-            </Button>
+            <Hint content='Toggle before/after (Space)'>
+              <Button
+                type='button'
+                variant='outline'
+                size='xs'
+                className='text-[11px]'
+                aria-pressed={blinkActive}
+                onClick={() => {
+                  setBlinkActive(true);
+                  setBlinkAfter((current) => !current);
+                }}
+              >
+                Blink: {blinkAfter ? 'after' : 'before'}
+              </Button>
+            </Hint>
           ) : null}
         </div>
 

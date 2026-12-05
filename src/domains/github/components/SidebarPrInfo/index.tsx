@@ -3,6 +3,7 @@ import { memo } from 'react';
 
 import type { GitHubPullRequest } from '@/domains/github/api';
 import { Badge } from '@/shared/ui/badge';
+import { Hint } from '@/shared/ui/hint';
 
 import { AuthorAvatar } from './components/AuthorAvatar';
 import { getPrState } from './components/pr-state';
@@ -23,12 +24,9 @@ export const SidebarPrInfo = memo(function SidebarPrInfo({ pullRequest }: Sideba
         <Property>
           <PropertyLabel icon={<IconBrandGithub size={12} />}>Repository</PropertyLabel>
           <PropertyValue>
-            <span
-              className='truncate'
-              title={repository}
-            >
-              {repository}
-            </span>
+            <Hint content={repository}>
+              <span className='truncate'>{repository}</span>
+            </Hint>
           </PropertyValue>
         </Property>
 
@@ -56,12 +54,9 @@ export const SidebarPrInfo = memo(function SidebarPrInfo({ pullRequest }: Sideba
               src={pullRequest.user?.avatar_url}
             />
 
-            <span
-              className='truncate'
-              title={author}
-            >
-              {author}
-            </span>
+            <Hint content={author}>
+              <span className='truncate'>{author}</span>
+            </Hint>
           </PropertyValue>
         </Property>
       </PropertyList>

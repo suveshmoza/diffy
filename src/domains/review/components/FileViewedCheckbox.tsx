@@ -20,7 +20,6 @@ export function FileViewedCheckbox({ state, disabled = false, onToggle }: FileVi
         <Badge
           variant='destructive'
           className='h-5 gap-1 px-1.5 text-[11px] font-semibold'
-          title='This file changed since you last viewed it.'
         >
           <IconCiWarning
             size={11}
@@ -35,7 +34,6 @@ export function FileViewedCheckbox({ state, disabled = false, onToggle }: FileVi
           disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
           isViewed ? 'text-foreground' : 'text-muted-foreground',
         )}
-        title={isViewed ? 'Mark as not viewed' : 'Mark as viewed'}
         onClick={(event) => event.stopPropagation()}
       >
         <input

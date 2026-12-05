@@ -564,6 +564,7 @@
 [data-slot='dialog-overlay'],
 [data-slot='dialog-content'].diffy-dialog,
 [data-slot='popover-positioner'],
-[data-slot='dropdown-menu-positioner'] {
+[data-slot='dropdown-menu-positioner'],
+[data-side]:has(> [data-slot='tooltip-content'][data-overlay-tooltip]) {
   z-index: 2147483647;
 }

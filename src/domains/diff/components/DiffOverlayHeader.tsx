@@ -10,6 +10,7 @@ import { isStandaloneOverlay } from '@/domains/overlay/standalone';
 import { getStopReviewLabel } from '@/domains/review/model/publish-review';
 import { useReviewQueueContext } from '@/domains/review/providers/ReviewQueueContext';
 import { Button } from '@/shared/ui/button';
+import { Hint } from '@/shared/ui/hint';
 import { cn } from '@/shared/utils';
 
 import { BranchContextPopover } from './header/BranchContextPopover';
@@ -73,29 +74,35 @@ export const DiffOverlayHeader = memo(function DiffOverlayHeader({
       )}
     >
       <header className='flex min-h-11.25 items-center gap-3 bg-background px-2 py-1 text-foreground'>
-        <Button
-          variant='ghost'
-          size='icon-sm'
-          type='button'
-          onClick={toggleSidebar}
-          aria-label='Toggle Sidebar'
-          aria-pressed={!isSidebarCollapsed}
-          title='Toggle Sidebar'
+        <Hint
+          content='Toggle Sidebar'
+          side='bottom'
         >
-          {isSidebarCollapsed ? <IconSidebarLeftOpen /> : <IconSidebarLeft />}
-        </Button>
+          <Button
+            variant='ghost'
+            size='icon-sm'
+            type='button'
+            onClick={toggleSidebar}
+            aria-label='Toggle Sidebar'
+            aria-pressed={!isSidebarCollapsed}
+          >
+            {isSidebarCollapsed ? <IconSidebarLeftOpen /> : <IconSidebarLeft />}
+          </Button>
+        </Hint>
 
         <div className='flex min-w-0 flex-1 flex-col justify-center gap-0.5'>
           <div className='flex min-w-0 items-center gap-2'>
             <span className='shrink-0 text-xs leading-snug text-muted-foreground tabular-nums'>
               #{pullRequest.number}
             </span>
-            <strong
-              className='min-w-0 flex-1 truncate text-xs font-semibold leading-snug'
-              title={pullRequest.title}
+            <Hint
+              content={pullRequest.title}
+              side='bottom'
             >
-              {pullRequest.title}
-            </strong>
+              <strong className='min-w-0 flex-1 truncate text-xs font-semibold leading-snug'>
+                {pullRequest.title}
+              </strong>
+            </Hint>
           </div>
           <BranchContextPopover
             baseRef={base.ref}
@@ -106,34 +113,33 @@ export const DiffOverlayHeader = memo(function DiffOverlayHeader({
         <div className='inline-flex shrink-0 items-center gap-1'>
           {canReview ? (
             <div className='inline-flex items-center gap-1'>
-              <Button
-                type='button'
-                variant={isBatchMode ? 'destructive' : 'outline'}
-                size='sm'
-                onClick={isBatchMode ? stopReview : startReview}
-                aria-pressed={isBatchMode}
-                title={
+              <Hint
+                content={
                   isBatchMode
                     ? queuedCount > 0
                       ? 'Discard queued comments and stop reviewing'
                       : 'Stop reviewing without publishing'
                     : 'Collect comments into a single review before publishing'
                 }
+                side='bottom'
               >
-                <IconConvo />
-                {isBatchMode ? stopReviewLabel : 'Review'}
-              </Button>
+                <Button
+                  type='button'
+                  variant={isBatchMode ? 'destructive' : 'outline'}
+                  size='sm'
+                  onClick={isBatchMode ? stopReview : startReview}
+                  aria-pressed={isBatchMode}
+                >
+                  <IconConvo />
+                  {isBatchMode ? stopReviewLabel : 'Review'}
+                </Button>
+              </Hint>
               {isBatchMode ? (
                 <Button
                   type='button'
                   variant='default'
                   size='sm'
                   onClick={expandReviewDock}
-                  title={
-                    queuedCount > 0
-                      ? 'Review and publish queued comments'
-                      : 'Submit your review verdict to GitHub'
-                  }
                 >
                   {queuedCount > 0 ? `Publish (${queuedCount})` : 'Finish'}
                 </Button>
@@ -155,24 +161,30 @@ export const DiffOverlayHeader = memo(function DiffOverlayHeader({
           ) : null}
 
           {onRefresh ? (
-            <Button
-              type='button'
-              variant='ghost'
-              size='icon-sm'
-              onClick={onRefresh}
-              aria-label={isRefreshing ? 'Refreshing pull request' : 'Refresh pull request'}
-              title={isRefreshing ? 'Refreshing pull request…' : 'Refresh pull request'}
-              disabled={isRefreshing}
-              aria-busy={isRefreshing}
+            <Hint
+              content={isRefreshing ? 'Refreshing pull request…' : 'Refresh pull request'}
+              side='bottom'
             >
-              <IconRefresh
-                className='size-3.5'
-                aria-hidden='true'
-                style={{
-                  animation: isRefreshing ? 'spin 1s linear infinite reverse' : 'none',
-                }}
-              />
-            </Button>
+              <Button
+                type='button'
+                variant='ghost'
+                size='icon-sm'
+                onClick={onRefresh}
+                aria-label={isRefreshing ? 'Refreshing pull request' : 'Refresh pull request'}
+                disabled={isRefreshing}
+                focusableWhenDisabled
+                className={isRefreshing ? 'opacity-50' : undefined}
+                aria-busy={isRefreshing}
+              >
+                <IconRefresh
+                  className='size-3.5'
+                  aria-hidden='true'
+                  style={{
+                    animation: isRefreshing ? 'spin 1s linear infinite reverse' : 'none',
+                  }}
+                />
+              </Button>
+            </Hint>
           ) : null}
 
           <HeaderSettingsDialog
@@ -189,7 +201,6 @@ export const DiffOverlayHeader = memo(function DiffOverlayHeader({
               size='icon-sm'
               onClick={onClose}
               aria-label='Close diff viewer'
-              title='Close'
             >
               <IconX />
             </Button>

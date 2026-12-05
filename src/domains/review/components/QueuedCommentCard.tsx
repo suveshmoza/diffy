@@ -102,7 +102,6 @@ export function QueuedCommentCard({ queuedId, itemId, body, range }: QueuedComme
                 className='gprv-review-text'
                 onClick={startEdit}
                 aria-label='Edit queued comment'
-                title='Edit queued comment'
               >
                 Edit
               </Button>
@@ -112,7 +111,6 @@ export function QueuedCommentCard({ queuedId, itemId, body, range }: QueuedComme
                 className='gprv-review-text'
                 onClick={onRemove}
                 aria-label='Delete queued comment'
-                title='Delete queued comment'
               >
                 Delete
               </Button>

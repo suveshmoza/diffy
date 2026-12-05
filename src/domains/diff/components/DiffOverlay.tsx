@@ -93,6 +93,7 @@ import { useChromeThemeProps } from '@/domains/theming/providers/useChromeThemeP
 import { useThemeColorScheme } from '@/domains/theming/providers/useThemeSelection';
 import { IconChevronDown } from '@/shared/icons/Chevron';
 import { OverlayPortalProvider } from '@/shared/overlay-portal-context';
+import { dismissOpenTooltip } from '@/shared/ui/hint';
 import { cn } from '@/shared/utils';
 
 import { DiffLoadingPane } from './DiffLoadingPane';
@@ -489,12 +490,15 @@ export function DiffOverlay({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.key !== 'Escape' ||
-        modalRef.current?.querySelector('[data-diff-settings][data-open]')
-      ) {
+      if (event.key !== 'Escape' || event.isComposing) return;
+
+      if (dismissOpenTooltip(modalRef.current)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
         return;
       }
+
+      if (modalRef.current?.querySelector('[data-diff-settings][data-open]')) return;
       const fromEditor = event
         .composedPath()
         .some(
@@ -504,7 +508,7 @@ export function DiffOverlay({
               '[data-review-composer], .gprv-comment-menu, [aria-haspopup="menu"][data-popup-open]',
             ),
         );
-      if (event.isComposing || fromEditor) return;
+      if (fromEditor) return;
 
       if (lightboxImagePath) {
         event.preventDefault();
@@ -987,7 +991,10 @@ export function DiffOverlay({
         onKeyDown={stopGitHubKeybindings}
         onKeyUp={stopGitHubKeybindings}
       >
-        <OverlayPortalProvider container={portalContainer}>
+        <OverlayPortalProvider
+          container={portalContainer}
+          themeStyle={themeChromeStyle}
+        >
           <ReviewQueueProvider value={reviewQueueContextValue}>
             <DiffOverlayHeader
               pullRequest={data.pullRequest}

@@ -2,6 +2,7 @@ import { IconArrow, IconCheck, IconCopy } from '@pierre/icons';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/shared/ui/button';
+import { Hint } from '@/shared/ui/hint';
 import {
   Popover,
   PopoverContent,
@@ -20,8 +21,6 @@ export const BranchContextPopover = memo(function BranchContextPopover({
   baseRef,
   headRef,
 }: BranchContextPopoverProps) {
-  const summary = `${baseRef} ← ${headRef}`;
-
   return (
     <div className='w-fit max-w-full self-start'>
       <Popover>
@@ -32,7 +31,6 @@ export const BranchContextPopover = memo(function BranchContextPopover({
               variant='ghost'
               size='sm'
               className='h-auto w-fit max-w-full justify-start px-0 py-0 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-foreground data-popup-open:text-foreground'
-              title={summary}
             />
           }
         >
@@ -107,36 +105,37 @@ function CopyableBranchRow({ label, name }: CopyableBranchRowProps) {
   return (
     <div className='flex flex-col gap-1'>
       <span className='text-xs font-medium text-muted-foreground'>{label}</span>
-      <Button
-        type='button'
-        variant='outline'
-        size='sm'
-        className='h-auto w-full justify-between gap-2 px-2 py-1.5 font-mono text-xs font-normal'
-        title={`Copy ${name}`}
-        aria-label={copied ? `Copied branch ${name}` : `Copy branch ${name}`}
-        onClick={() => void copy()}
-      >
-        <code className='min-w-0 truncate'>{name}</code>
-        <span
-          className='relative size-3.5 shrink-0'
-          aria-hidden='true'
+      <Hint content={`Copy ${name}`}>
+        <Button
+          type='button'
+          variant='outline'
+          size='sm'
+          className='h-auto w-full justify-between gap-2 px-2 py-1.5 font-mono text-xs font-normal'
+          aria-label={copied ? `Copied branch ${name}` : `Copy branch ${name}`}
+          onClick={() => void copy()}
         >
-          <IconCopy
-            className={cn(
-              'absolute inset-0 transition-all',
-              copied ? 'scale-75 opacity-0' : 'scale-100 opacity-70',
-            )}
-            size={14}
-          />
-          <IconCheck
-            className={cn(
-              'absolute inset-0 text-green-500 transition-all',
-              copied ? 'scale-100 opacity-100' : 'scale-75 opacity-0',
-            )}
-            size={14}
-          />
-        </span>
-      </Button>
+          <code className='min-w-0 truncate'>{name}</code>
+          <span
+            className='relative size-3.5 shrink-0'
+            aria-hidden='true'
+          >
+            <IconCopy
+              className={cn(
+                'absolute inset-0 transition-all',
+                copied ? 'scale-75 opacity-0' : 'scale-100 opacity-70',
+              )}
+              size={14}
+            />
+            <IconCheck
+              className={cn(
+                'absolute inset-0 text-green-500 transition-all',
+                copied ? 'scale-100 opacity-100' : 'scale-75 opacity-0',
+              )}
+              size={14}
+            />
+          </span>
+        </Button>
+      </Hint>
     </div>
   );
 }

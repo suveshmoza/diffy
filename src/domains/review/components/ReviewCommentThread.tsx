@@ -23,6 +23,7 @@ import {
 } from '@/domains/review/state/review-session';
 import { useOverlayPortalContainer } from '@/shared/overlay-portal-context';
 import { Button } from '@/shared/ui/button';
+import { Hint } from '@/shared/ui/hint';
 
 import { ReviewCommentBody } from './ReviewCommentBody';
 import { ReviewCommentEditComposer } from './ReviewCommentEditComposer';
@@ -275,13 +276,15 @@ function CommentEntry({
           <strong className='gprv-review-author [overflow-wrap:anywhere]'>
             {comment.user.login}
           </strong>
-          <time
-            className='gprv-review-meta'
-            dateTime={comment.created_at}
-            title={dateLabel ? time.toLocaleString() : undefined}
-          >
-            {dateLabel ?? comment.created_at}
-          </time>
+          <Hint content={dateLabel ? time.toLocaleString() : undefined}>
+            <time
+              className='gprv-review-meta'
+              dateTime={comment.created_at}
+              tabIndex={dateLabel ? 0 : undefined}
+            >
+              {dateLabel ?? comment.created_at}
+            </time>
+          </Hint>
         </div>
         <Menu.Root
           onOpenChange={(open) => {

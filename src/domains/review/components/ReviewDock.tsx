@@ -16,6 +16,7 @@ import { toErrorMessage } from '@/shared/errors';
 import { IconChevronDown } from '@/shared/icons/Chevron';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
+import { Hint } from '@/shared/ui/hint';
 import { Label } from '@/shared/ui/label';
 import { ScrollArea } from '@/shared/ui/scroll-area';
 import { SegmentedControl } from '@/shared/ui/segmented-control';
@@ -183,17 +184,20 @@ export function ReviewDock() {
           >
             {stopReviewLabel}
           </Button>
-          <Button
-            type='button'
-            variant='ghost'
-            size='icon'
-            onClick={collapseReviewDock}
-            disabled={isSubmitting}
-            aria-label='Collapse review dock'
-            title='Collapse'
-          >
-            <IconChevronDown className='size-4' />
-          </Button>
+          <Hint content='Collapse'>
+            <Button
+              type='button'
+              variant='ghost'
+              size='icon'
+              onClick={collapseReviewDock}
+              disabled={isSubmitting}
+              focusableWhenDisabled
+              className={isSubmitting ? 'opacity-50' : undefined}
+              aria-label='Collapse review dock'
+            >
+              <IconChevronDown className='size-4' />
+            </Button>
+          </Hint>
         </div>
       </div>
 
