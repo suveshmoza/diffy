@@ -1,5 +1,29 @@
 # Changelog
 
+## v1.7.0
+
+### Features
+
+- Show the file tree before the diff finishes loading
+- Render suggestions as syntax-highlighted inline diffs, including deletion-only suggestions
+- Restore unfinished comment and reply drafts after reloads
+- Redesign comment composers and threads with suggestion previews and relative timestamps
+- Replace the settings dropdown with a modal
+- Move refresh to the PR header
+- Add support for collapsing files with editable gitignore-style patterns, with defaults for common dependency files
+- Add a circular file-view progress indicator that jumps to the next unviewed file
+
+### Fixes
+
+- Hide resolved review threads when a GitHub token is configured and keep the REST fallback for public PRs
+- Preserve line breaks in review comment Markdown
+
+### Chores & Refactoring
+
+- Migrate development tooling to Vite+ and tests to Vitest
+- Load Geist from Google Fonts
+- Update dependencies
+
 ## v1.6.0
 
 ### Features
