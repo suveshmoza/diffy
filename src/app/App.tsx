@@ -43,7 +43,7 @@ export function App({ pullRequestUrl, onClose }: AppProps) {
   useStandaloneDocumentTitle({
     pullRequestTitle: data?.pullRequest.title ?? headMeta?.title,
     fallbackTitle: ref ? getPullRequestRefPrefix(ref) : undefined,
-    isReady: data != null && isResolvedThemeReady,
+    isReady: data != null && data.patch !== null && isResolvedThemeReady,
   });
   const [refreshGeneration, setRefreshGeneration] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);

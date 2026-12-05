@@ -14,7 +14,7 @@ import type {
   GitHubPullRequest,
   GitHubPullRequestFile,
   GitHubPullRequestRef,
-  PullRequestDiffData,
+  PullRequestFiles,
 } from '@/domains/github/api';
 import { MediaFileFetchError } from '@/domains/github/blobs';
 
@@ -202,12 +202,17 @@ export function useImageDiffSources({
 }
 
 /** Prefetch all PR image blobs as soon as diff data is ready (not only when scrolled into view). */
-export function usePrefetchImageDiffs(data: PullRequestDiffData): void {
+export function usePrefetchImageDiffs(
+  { ref, pullRequest, files }: PullRequestFiles,
+  enabled: boolean,
+): void {
   useEffect(() => {
-    prefetchImageDiffs(data.ref, data.pullRequest, data.files);
+    if (!enabled) return;
+
+    prefetchImageDiffs(ref, pullRequest, files);
 
     return () => {
       clearImageDiffCache();
     };
-  }, [data]);
+  }, [enabled, ref, pullRequest, files]);
 }

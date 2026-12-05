@@ -46,12 +46,13 @@ export type GitHubPullRequestReviewComment = Pick<
 export type GitHubPullRequestFile =
   RestEndpointMethodTypes['pulls']['listFiles']['response']['data'][number];
 
-export type PullRequestDiffContent = {
+export type PullRequestFiles = {
   ref: GitHubPullRequestRef;
   pullRequest: GitHubPullRequest;
   files: GitHubPullRequestFile[];
-  patch: string;
 };
+
+export type PullRequestDiffContent = PullRequestFiles & { patch: string };
 
 export type PullRequestDiffData = PullRequestDiffContent & {
   reviewComments: GitHubPullRequestReviewComment[];
@@ -63,11 +64,10 @@ export type RateLimitState = {
   reset: number;
 };
 
-export type LoadProgress = {
-  phase: 'metadata' | 'files' | 'diff';
-  loaded: number;
-  total: number;
-};
+export type LoadProgress =
+  | { phase: 'metadata' }
+  | { phase: 'files'; loaded: number; total: number }
+  | { phase: 'diff'; preview: PullRequestFiles };
 
 const loadProgressByPr = new Map<string, LoadProgress>();
 const loadProgressListeners = new Set<() => void>();
@@ -192,7 +192,7 @@ export async function fetchPullRequestDiffData(
   ref: GitHubPullRequestRef,
 ): Promise<PullRequestDiffContent> {
   const key = getPullRequestRefPrefix(ref);
-  updateLoadProgress(key, { phase: 'metadata', loaded: 0, total: 0 });
+  updateLoadProgress(key, { phase: 'metadata' });
   try {
     const octokit = await getOctokit();
     const pullRequest = await fetchPullRequestMetadata(ref, octokit);
@@ -253,7 +253,7 @@ async function fetchPullRequestDiffDataBody(
   const filesRequest = paginatePullFiles(octokit, params, (loaded) => {
     if (isActive) updateLoadProgress(key, { phase: 'files', loaded, total: fileTotal });
   }).then((files) => {
-    if (isActive) updateLoadProgress(key, { phase: 'diff', loaded: 0, total: 0 });
+    if (isActive) updateLoadProgress(key, { phase: 'diff', preview: { ref, pullRequest, files } });
     return files;
   });
 

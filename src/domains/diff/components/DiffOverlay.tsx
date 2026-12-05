@@ -40,6 +40,7 @@ import {
 import { useCodeViewSelection } from '@/domains/diff/hooks/useCodeViewSelection';
 import { useCodeViewThemeBootstrap } from '@/domains/diff/hooks/useCodeViewThemeBootstrap';
 import { usePrefetchImageDiffs } from '@/domains/diff/hooks/useImageDiffSources';
+import type { ProgressivePullRequestDiff } from '@/domains/diff/hooks/usePullRequestDiff';
 import { useSidebarLayout } from '@/domains/diff/hooks/useSidebarLayout';
 import {
   pickTreeThemeCustomProperties,
@@ -63,11 +64,7 @@ import { ensureGoogleFontsLoaded, resolveFontCssVariables } from '@/domains/diff
 import { MAX_SIDEBAR_WIDTH, MIN_SIDEBAR_WIDTH } from '@/domains/diff/prefs/layout-prefs';
 import { useSidebarContext, MOBILE_SIDEBAR_QUERY } from '@/domains/diff/providers/SidebarContext';
 import { updatePullRequestReviewComments } from '@/domains/diff/queries/pr-diff';
-import {
-  getRateLimitState,
-  subscribeToRateLimitChanges,
-  type PullRequestDiffData,
-} from '@/domains/github/api';
+import { getRateLimitState, subscribeToRateLimitChanges } from '@/domains/github/api';
 import { GitHubAuthProvider } from '@/domains/github/auth/GitHubAuthProvider';
 import { formatViewedFilesError } from '@/domains/github/auth/token-hints';
 import { OVERLAY_LAYOUT_KICK_EVENT } from '@/domains/overlay/messages';
@@ -103,7 +100,7 @@ import { DiffOverlayHeader } from './DiffOverlayHeader';
 import { FileTreePanel } from './FileTreePanel';
 
 type DiffOverlayProps = {
-  data: PullRequestDiffData;
+  data: ProgressivePullRequestDiff;
   isDiffThemeReady: boolean;
   onClose: () => void;
   onRefresh: () => void;
@@ -221,7 +218,7 @@ export function DiffOverlay({
     }
   }, [reviewCommentMaps.inlineByItemId]);
 
-  usePrefetchImageDiffs(data);
+  usePrefetchImageDiffs(data, data.patch !== null);
 
   useEffect(() => {
     let isCancelled = false;
@@ -360,6 +357,7 @@ export function DiffOverlay({
   } = useCodeViewSelection({
     viewerRef,
     codeViewItems,
+    isCodeViewMounted,
     itemById,
     pullRequestRef: data.ref,
     pullRequest: data.pullRequest,
@@ -1082,7 +1080,7 @@ export function DiffOverlay({
                       }
                       aria-hidden={isSidebarCollapsed}
                     >
-                      {data.files.length > 0 && codeViewItems ? (
+                      {data.files.length > 0 ? (
                         <FileTreePanel
                           files={data.files}
                           selectedPath={selectedPath}
@@ -1100,7 +1098,7 @@ export function DiffOverlay({
                         />
                       ) : (
                         <div className='flex h-full items-center justify-center p-6 text-center text-muted-foreground'>
-                          {isBuilding ? 'Building file list…' : 'No changed files found.'}
+                          No changed files found.
                         </div>
                       )}
                       {!isSidebarCollapsed ? (
@@ -1170,7 +1168,11 @@ export function DiffOverlay({
                         ) : (
                           <DiffLoadingPane
                             message={
-                              isBuilding ? 'Building the diff…' : 'Preparing the diff viewer…'
+                              data.patch === null
+                                ? 'Loading the patch…'
+                                : isBuilding
+                                  ? 'Building the diff…'
+                                  : 'Preparing the diff viewer…'
                             }
                           />
                         )}

@@ -1,12 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { invalidateCodeViewItemsCache } from '@/domains/code-view/model/build-items';
 import { prDiffQueryOptions, prReviewCommentsQueryOptions } from '@/domains/diff/queries/pr-diff';
 import { prHeadQueryOptions } from '@/domains/diff/queries/pr-head';
-import type { GitHubPullRequestRef, PullRequestDiffData } from '@/domains/github/api';
+import {
+  getLoadProgress,
+  subscribeToLoadProgress,
+  type GitHubPullRequestRef,
+  type PullRequestDiffData,
+  type PullRequestFiles,
+} from '@/domains/github/api';
 import { toErrorMessage } from '@/shared/errors';
 import { queryClient } from '@/shared/query-client';
+
+export type ProgressivePullRequestDiff = Omit<PullRequestDiffData, 'patch'> & {
+  patch: string | null;
+};
 
 export function usePullRequestDiff(ref: GitHubPullRequestRef | null) {
   const headQuery = useQuery({
@@ -24,17 +34,28 @@ export function usePullRequestDiff(ref: GitHubPullRequestRef | null) {
     enabled: ref != null,
   });
 
-  const data = useMemo<PullRequestDiffData | undefined>(() => {
-    if (!diffQuery.data) {
-      return undefined;
-    }
+  const incomingPreview = useSyncExternalStore(subscribeToLoadProgress, () => {
+    const progress = ref && getLoadProgress(ref);
+    return progress?.phase === 'diff' ? progress.preview : null;
+  });
+  // Keep the file tree mounted between the final progress event and the query result.
+  const [previousPreview, setPreviousPreview] = useState<PullRequestFiles | null>(null);
+  if (incomingPreview && incomingPreview !== previousPreview) {
+    setPreviousPreview(incomingPreview);
+  }
+  const preview = incomingPreview ?? previousPreview;
+
+  const data = useMemo<ProgressivePullRequestDiff | undefined>(() => {
+    const content = diffQuery.data ?? (diffQuery.isError ? null : preview);
+    if (!content) return undefined;
 
     return {
-      ...diffQuery.data,
+      ...content,
+      patch: diffQuery.data?.patch ?? null,
       reviewComments: commentsQuery.data ?? [],
       reviewCommentsLoadError: commentsQuery.error ? toErrorMessage(commentsQuery.error) : null,
     };
-  }, [diffQuery.data, commentsQuery.data, commentsQuery.error]);
+  }, [diffQuery.data, diffQuery.isError, preview, commentsQuery.data, commentsQuery.error]);
 
   useEffect(() => {
     if (ref == null || headQuery.data == null || diffQuery.data == null) {

@@ -22,6 +22,7 @@ import { hasAnyDraftAnnotation } from '@/domains/review/model/review-mutations';
 type UseCodeViewSelectionParams = {
   viewerRef: RefObject<CodeViewHandle<ReviewAnnotationMetadata, undefined> | null>;
   codeViewItems: CodeViewItemsResult | null;
+  isCodeViewMounted: boolean;
   itemById: Map<string, CodeViewItemsResult['items'][number]> | undefined;
   pullRequestRef: GitHubPullRequestRef;
   pullRequest: GitHubPullRequest;
@@ -31,6 +32,7 @@ type UseCodeViewSelectionParams = {
 export function useCodeViewSelection({
   viewerRef,
   codeViewItems,
+  isCodeViewMounted,
   itemById,
   pullRequestRef,
   pullRequest,
@@ -54,6 +56,7 @@ export function useCodeViewSelection({
   const hoveredThreadSelectionRef = useRef<CodeViewLineSelection | null>(null);
   const isOpeningDraftRef = useRef(false);
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  const pendingTreeSelection = useRef<string | null>(null);
   const [selectedLines, setSelectedLines] = useState<CodeViewLineSelection | null>(null);
   const [hoveredThreadSelection, setHoveredThreadSelection] =
     useState<CodeViewLineSelection | null>(null);
@@ -68,11 +71,13 @@ export function useCodeViewSelection({
 
   const handleTreeSelect = useCallback(
     (path: string) => {
-      if (!codeViewItems) {
+      setSelectedPath(path);
+      const viewer = viewerRef.current;
+      if (!isCodeViewMounted || !codeViewItems || !viewer) {
+        pendingTreeSelection.current = path;
         return;
       }
 
-      setSelectedPath(path);
       const file = codeViewItems.fileByPath.get(path);
       if (!file) {
         return;
@@ -80,7 +85,7 @@ export function useCodeViewSelection({
 
       bumpImageDiffPriority(pullRequestRef, pullRequest, file);
       const id = getCodeViewItemIdForFile(file, codeViewItems.diffPathSet);
-      viewerRef.current?.scrollTo({
+      viewer.scrollTo({
         type: 'item',
         id,
         align: 'start',
@@ -91,8 +96,15 @@ export function useCodeViewSelection({
         closeSidebar();
       }
     },
-    [closeSidebar, codeViewItems, pullRequest, pullRequestRef, viewerRef],
+    [closeSidebar, codeViewItems, isCodeViewMounted, pullRequest, pullRequestRef, viewerRef],
   );
+
+  useEffect(() => {
+    const path = pendingTreeSelection.current;
+    if (!isCodeViewMounted || !path) return;
+    pendingTreeSelection.current = null;
+    handleTreeSelect(path);
+  }, [handleTreeSelect, isCodeViewMounted]);
 
   const handleSelectedLinesChange = useStableCallback((selection: CodeViewLineSelection | null) => {
     const viewer = viewerRef.current;

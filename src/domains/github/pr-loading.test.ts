@@ -23,7 +23,9 @@ test(
     });
 
     const fileList = Promise.withResolvers<Response>();
+    const patchResponse = Promise.withResolvers<Response>();
     const patchStarted = Promise.withResolvers<void>();
+    const filesReady = Promise.withResolvers<void>();
     const metadata = {
       title: 'Faster loading',
       changed_files: 1,
@@ -47,7 +49,7 @@ test(
       assert.equal(path, '/repos/example/diffy/pulls/7');
       if (new Headers(init?.headers).get('accept')?.includes('.diff')) {
         patchStarted.resolve();
-        return new Response(patch);
+        return patchResponse.promise;
       }
 
       metadataRequests++;
@@ -62,8 +64,17 @@ test(
       server: { middlewareMode: true, hmr: false, ws: false },
     });
     t.after(() => vite.close());
-    const { fetchPullRequestDiffData, fetchPullRequestHeadMeta, getLoadProgress } =
-      (await vite.ssrLoadModule('/src/domains/github/api.ts')) as typeof import('./api');
+    const {
+      fetchPullRequestDiffData,
+      fetchPullRequestHeadMeta,
+      getLoadProgress,
+      subscribeToLoadProgress,
+    } = (await vite.ssrLoadModule('/src/domains/github/api.ts')) as typeof import('./api');
+    t.after(
+      subscribeToLoadProgress(() => {
+        if (getLoadProgress(ref)?.phase === 'diff') filesReady.resolve();
+      }),
+    );
 
     const headRequest = fetchPullRequestHeadMeta(ref);
     const diffRequest = fetchPullRequestDiffData(ref);
@@ -75,6 +86,12 @@ test(
     assert.equal(getLoadProgress({ ...ref, pullNumber: 8 }), null);
 
     fileList.resolve(Response.json([file]));
+    await filesReady.promise;
+    assert.deepEqual(getLoadProgress(ref), {
+      phase: 'diff',
+      preview: { ref, pullRequest: metadata, files: [file] },
+    });
+    patchResponse.resolve(new Response(patch));
     const [head, diff] = await Promise.all([headRequest, diffRequest]);
     assert.deepEqual(head, { title: metadata.title, sha: 'head' });
     assert.deepEqual(diff.files, [file]);

@@ -6,7 +6,6 @@ import {
   type CodeViewContent,
   type CodeViewItemsResult,
 } from '@/domains/code-view/model/build-items';
-import type { PullRequestDiffData } from '@/domains/github/api';
 import { toErrorMessage } from '@/shared/errors';
 
 type UseCodeViewItemsState = {
@@ -38,23 +37,33 @@ function buildSyncState(content: CodeViewContent): UseCodeViewItemsState {
  * editing, or deleting a comment must not rebuild (or tear down) the viewer.
  * Comment annotations are mapped separately where they are rendered.
  */
-export function useCodeViewItems(data: PullRequestDiffData): UseCodeViewItemsState {
-  const content = useMemo<CodeViewContent>(
-    () => ({
-      ref: data.ref,
-      pullRequest: data.pullRequest,
-      files: data.files,
-      patch: data.patch,
-    }),
+const waitingForPatch: UseCodeViewItemsState = { result: null, isBuilding: false, error: null };
+
+export function useCodeViewItems(
+  data: Omit<CodeViewContent, 'patch'> & { patch: string | null },
+): UseCodeViewItemsState {
+  const content = useMemo<CodeViewContent | null>(
+    () =>
+      data.patch === null
+        ? null
+        : {
+            ref: data.ref,
+            pullRequest: data.pullRequest,
+            files: data.files,
+            patch: data.patch,
+          },
     [data.ref, data.pullRequest, data.files, data.patch],
   );
 
-  const isLarge = isLargePullRequestData(content);
-  const syncState = useMemo(() => (isLarge ? null : buildSyncState(content)), [content, isLarge]);
+  const isLarge = content != null && isLargePullRequestData(content);
+  const syncState = useMemo(
+    () => (content && !isLarge ? buildSyncState(content) : null),
+    [content, isLarge],
+  );
 
   const [largeState, setLargeState] = useState<UseCodeViewItemsState>(() => {
     if (!isLarge) {
-      return syncState ?? buildSyncState(content);
+      return syncState ?? waitingForPatch;
     }
 
     return { result: null, isBuilding: true, error: null };
@@ -69,7 +78,7 @@ export function useCodeViewItems(data: PullRequestDiffData): UseCodeViewItemsSta
   }
 
   useEffect(() => {
-    if (!isLarge) {
+    if (!isLarge || !content) {
       return;
     }
 
@@ -103,6 +112,7 @@ export function useCodeViewItems(data: PullRequestDiffData): UseCodeViewItemsSta
     };
   }, [content, isLarge]);
 
+  if (!content) return waitingForPatch;
   if (!isLarge) {
     return syncState ?? buildSyncState(content);
   }
