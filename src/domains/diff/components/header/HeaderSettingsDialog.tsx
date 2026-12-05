@@ -75,7 +75,7 @@ export function HeaderSettingsDialog({
             aria-modal='true'
             className='pointer-events-auto relative flex h-[30rem] max-h-full w-full max-w-[46rem] min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border/80 bg-popover font-sans text-popover-foreground shadow-xl outline-none [--gprv-settings-muted:color-mix(in_srgb,var(--muted-foreground)_75%,var(--popover-foreground))]'
           >
-            <header className='flex shrink-0 items-center justify-between gap-3 px-4 py-2.5 min-[36rem]:pointer-events-none min-[36rem]:absolute min-[36rem]:inset-x-0 min-[36rem]:top-0 min-[36rem]:z-10 min-[36rem]:px-5 min-[36rem]:py-4'>
+            <header className='flex shrink-0 items-center justify-between gap-3 px-4 py-2.5 min-[36rem]:pointer-events-none min-[36rem]:absolute min-[36rem]:inset-x-0 min-[36rem]:top-0 min-[36rem]:z-20 min-[36rem]:px-5 min-[36rem]:py-3.5'>
               <Dialog.Title className='text-sm font-semibold tracking-tight'>Settings</Dialog.Title>
               <Dialog.Close
                 render={
@@ -120,21 +120,26 @@ export function HeaderSettingsDialog({
                 <Tabs.Panel
                   key={value}
                   value={value}
-                  className='min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 outline-offset-[-2px] [scrollbar-gutter:stable] min-[36rem]:px-6 min-[36rem]:py-5'
+                  className='group/settings-section min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain scroll-pt-14 outline-offset-[-2px] [scrollbar-gutter:stable]'
+                  onScroll={({ currentTarget }) => {
+                    currentTarget.toggleAttribute('data-scrolled', currentTarget.scrollTop > 0);
+                  }}
                 >
-                  <h2 className='mb-4 pe-7 text-xl leading-tight font-semibold tracking-tight min-[36rem]:mb-5'>
+                  <h2 className='sticky top-0 z-10 flex min-h-14 items-center px-4 text-xl leading-tight font-semibold tracking-tight group-data-scrolled/settings-section:bg-popover/80 group-data-scrolled/settings-section:backdrop-blur-md min-[36rem]:ps-6 min-[36rem]:pe-14'>
                     {label}
                   </h2>
-                  {value === 'theme' && <ThemeSettings />}
-                  {value === 'diff' && <DiffDisplaySettings {...displayProps} />}
-                  {value === 'diff' && collapsePrefs && (
-                    <FileCollapseSettings
-                      prefs={collapsePrefs}
-                      onSave={onSaveCollapsePrefs}
-                    />
-                  )}
-                  {value === 'fonts' && <FontDisplaySettings {...displayProps} />}
-                  {value === 'images' && <ImageDisplaySettings {...displayProps} />}
+                  <div className='px-4 py-4 min-[36rem]:px-6'>
+                    {value === 'theme' && <ThemeSettings />}
+                    {value === 'diff' && <DiffDisplaySettings {...displayProps} />}
+                    {value === 'diff' && collapsePrefs && (
+                      <FileCollapseSettings
+                        prefs={collapsePrefs}
+                        onSave={onSaveCollapsePrefs}
+                      />
+                    )}
+                    {value === 'fonts' && <FontDisplaySettings {...displayProps} />}
+                    {value === 'images' && <ImageDisplaySettings {...displayProps} />}
+                  </div>
                 </Tabs.Panel>
               ))}
             </Tabs.Root>
