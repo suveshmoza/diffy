@@ -9,7 +9,7 @@ When contributing:
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org/) 22+
+- [Node.js](https://nodejs.org/) 22.18 or later
 - [pnpm](https://pnpm.io/)
 
 ## Development
@@ -18,12 +18,21 @@ When contributing:
 git clone git@github.com:suveshmoza/diffy.git
 cd diffy
 pnpm install
-pnpm dev
+pnpm exec vp run dev
 ```
 
 `pnpm dev` watches for changes and rebuilds the extension. Reload the unpacked extension in your browser after each rebuild.
 
 When developing with `pnpm dev`, load the extension from `dist/chrome-mv3-dev`. Production builds output to `dist/chrome-mv3`.
+
+Vite+ runs linting, formatting, and staged-file checks. The `pnpm check` script also runs the TypeScript compiler. WXT still runs the extension dev server and produces browser-specific builds. Use `vp run dev` and `vp run build` when calling the scripts through Vite+. The built-in `vp dev` and `vp build` commands run Vite directly.
+
+```bash
+pnpm check   # format, lint, and type checks
+pnpm test    # Node.js test suite
+```
+
+For an existing clone that still uses the old Husky dispatcher, run `pnpm exec vp hooks enable --replace-husky` once to switch to the Vite+ pre-commit hook.
 
 ## Build
 
@@ -78,7 +87,8 @@ diffy/
 │   ├── shared/          # Shared UI and utilities
 │   └── types/
 ├── patches/             # pnpm patchedDependencies (@pierre/trees)
-└── wxt.config.ts
+├── vite.config.ts      # Vite+ checks and staged-file rules
+└── wxt.config.ts       # Extension entrypoints, manifest, and build hooks
 ```
 
 ## Syntax highlighting languages

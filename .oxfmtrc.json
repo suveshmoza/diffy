@@ -1,0 +1,7 @@
+{
+  "singleQuote": true,
+  "sortImports": true,
+  "jsxSingleQuote": true,
+  "singleAttributePerLine": true,
+  "ignorePatterns": ["node_modules", ".output", ".wxt", "dist", "pnpm-lock.yaml"]
+}

@@ -1,7 +1,11 @@
 allowBuilds:
-  esbuild: true
   sharp: true
-  spawn-sync: true
 minimumReleaseAgeExclude:
   - '@pierre/theming@1.0.2'
   - '@pierre/diffs@1.6.1'
+
+catalog:
+  vite: 'npm:@voidzero-dev/vite-plus-core@8.4.0'
+
+overrides:
+  vite: 'catalog:'

@@ -14,11 +14,13 @@
     "zip:edge": "wxt zip -b edge",
     "compile": "tsc --noEmit",
     "postinstall": "wxt prepare",
-    "fmt": "oxfmt",
-    "fmt:check": "oxfmt --check",
-    "prepare": "husky",
-    "lint": "oxlint",
-    "lint:fix": "oxlint --fix"
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "prepare": "vp config --no-agent",
+    "lint": "vp lint",
+    "lint:fix": "vp lint --fix",
+    "check": "vp check && tsc --noEmit",
+    "test": "node --test \"src/**/*.test.ts\""
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -53,22 +55,12 @@
     "@types/react-dom": "19.3.0",
     "@wxt-dev/auto-icons": "^2.0.0",
     "@wxt-dev/module-react": "^1.2.2",
-    "husky": "^9.1.7",
-    "lint-staged": "^17.6.3",
-    "oxfmt": "^0.81.0",
-    "oxlint": "^1.96.0",
     "patch-package": "^8.0.1",
     "shiki": "^4.6.0",
     "typescript": "7.0.2",
-    "vite": "^8.4.1",
+    "vite": "catalog:",
+    "vite-plus": "1.9.0",
     "web-ext": "^10.9.0",
     "wxt": "^0.21.5"
-  },
-  "lint-staged": {
-    "*.{ts,tsx,js,jsx,mjs,cjs}": [
-      "oxlint --fix",
-      "oxfmt --no-error-on-unmatched-pattern"
-    ],
-    "*.{json,css,md}": "oxfmt --no-error-on-unmatched-pattern"
   }
 }
