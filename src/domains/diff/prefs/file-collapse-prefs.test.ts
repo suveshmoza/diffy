@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+
+import { test, vi } from 'vite-plus/test';
 
 import {
   createFileCollapseMatcher,
@@ -58,25 +59,17 @@ test('only collapses files matched by rules still present in the editor', () => 
   assert.equal(collapse('/invalid/absolute/path'), false);
 });
 
-test('imports previous defaults into the editor and preserves explicit deletions', async (context) => {
+test('imports previous defaults into the editor and preserves explicit deletions', async () => {
   let stored: Record<string, unknown> = {};
-  const originalBrowser = Object.getOwnPropertyDescriptor(globalThis, 'browser');
-  Object.defineProperty(globalThis, 'browser', {
-    configurable: true,
-    value: {
-      storage: {
-        sync: {
-          get: async (key: string) => ({ [key]: stored[key] }),
-          set: async (values: Record<string, unknown>) => {
-            stored = { ...stored, ...values };
-          },
+  vi.stubGlobal('browser', {
+    storage: {
+      sync: {
+        get: async (key: string) => ({ [key]: stored[key] }),
+        set: async (values: Record<string, unknown>) => {
+          stored = { ...stored, ...values };
         },
       },
     },
-  });
-  context.after(() => {
-    if (originalBrowser) Object.defineProperty(globalThis, 'browser', originalBrowser);
-    else Reflect.deleteProperty(globalThis, 'browser');
   });
 
   assert.deepEqual(await readFileCollapsePrefs(), DEFAULT_FILE_COLLAPSE_PREFS);

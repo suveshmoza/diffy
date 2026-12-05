@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 import { defineConfig } from 'vite-plus';
 
 import fmt from './.oxfmtrc.json' with { type: 'json' };
@@ -78,6 +80,11 @@ export default defineConfig({
     ],
   },
   fmt,
+  test: {
+    include: ['src/**/*.test.ts'],
+    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+    unstubGlobals: true,
+  },
   staged: {
     '*.{ts,tsx,js,jsx,mjs,cjs}': ['vp lint --fix', 'vp fmt --no-error-on-unmatched-pattern'],
     '*.{json,css,md}': 'vp fmt --no-error-on-unmatched-pattern',

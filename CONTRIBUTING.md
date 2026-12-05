@@ -29,7 +29,7 @@ Vite+ runs linting, formatting, and staged-file checks. The `pnpm check` script 
 
 ```bash
 pnpm check   # format, lint, and type checks
-pnpm test    # Node.js test suite
+pnpm test    # Vitest suite
 ```
 
 For an existing clone that still uses the old Husky dispatcher, run `pnpm exec vp hooks enable --replace-husky` once to switch to the Vite+ pre-commit hook.

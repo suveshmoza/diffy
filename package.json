@@ -20,7 +20,7 @@
     "lint": "vp lint",
     "lint:fix": "vp lint --fix",
     "check": "vp check && tsc --noEmit",
-    "test": "node --test \"src/**/*.test.ts\""
+    "test": "vp test"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

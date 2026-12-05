@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
 
 import { parseDiffFromFile } from '@pierre/diffs';
+import { test } from 'vite-plus/test';
 
 import { formatCommentMarkdown } from './format-comment-markdown.ts';
 import { getSelectedCode } from './selected-code.ts';

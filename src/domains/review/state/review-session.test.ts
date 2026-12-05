@@ -1,38 +1,17 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 
-import { createServer } from 'vite';
+import { test, vi } from 'vite-plus/test';
 
-test('restores local drafts after the review session is recreated and clears only the draft requested', async (t) => {
+test('restores local drafts after the review session is recreated and clears only the draft requested', async () => {
   const values = new Map<string, string>();
-  for (const [name, value] of Object.entries({
-    browser: {},
-    localStorage: {
-      getItem: (key: string) => values.get(key) ?? null,
-      setItem: (key: string, body: string) => values.set(key, body),
-      removeItem: (key: string) => values.delete(key),
-    },
-  })) {
-    const original = Object.getOwnPropertyDescriptor(globalThis, name);
-    Object.defineProperty(globalThis, name, { configurable: true, value });
-    t.after(() => {
-      if (original) Object.defineProperty(globalThis, name, original);
-      else Reflect.deleteProperty(globalThis, name);
-    });
-  }
-
-  const server = await createServer({
-    root: fileURLToPath(new URL('../../../../', import.meta.url)),
-    configFile: false,
-    optimizeDeps: { noDiscovery: true },
-    resolve: { alias: { '@': fileURLToPath(new URL('../../../', import.meta.url)) } },
-    server: { middlewareMode: true, hmr: false, ws: false },
+  vi.stubGlobal('browser', {});
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, body: string) => values.set(key, body),
+    removeItem: (key: string) => values.delete(key),
   });
-  t.after(() => server.close());
-  const drafts = (await server.ssrLoadModule(
-    '/src/domains/review/state/review-session.ts',
-  )) as typeof import('./review-session');
+
+  const drafts = await import('./review-session');
   const ref = { owner: 'example', repo: 'project', pullNumber: 8, url: '' };
   const replyKey = drafts.getCommentDraftKey(ref, 'reply', 21);
   drafts.writeLocalReviewDraft(replyKey, 'Reply before refreshing');

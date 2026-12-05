@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 
-import { createServer } from 'vite';
+import { test, vi } from 'vite-plus/test';
 
 const ref = {
   owner: 'example',
@@ -55,34 +53,23 @@ function thread(
   };
 }
 
-test('review comment loading chooses the API by token and paginates GraphQL threads and replies', async (t) => {
+test('review comment loading chooses the API by token and paginates GraphQL threads and replies', async () => {
   let token: string | null = 'test-token';
   let singlePage = false;
   let notifyTokenChange = () => {};
   const requests: Array<{ operation: string; after?: string | null }> = [];
-  const previousBrowser = Object.getOwnPropertyDescriptor(globalThis, 'browser');
-  Object.defineProperty(globalThis, 'browser', {
-    configurable: true,
-    value: {
-      storage: {
-        local: { get: async () => ({ githubToken: token }) },
-        onChanged: {
-          addListener: (listener: (changes: object, area: string) => void) => {
-            notifyTokenChange = () => listener({ githubToken: {} }, 'local');
-          },
+  vi.stubGlobal('browser', {
+    storage: {
+      local: { get: async () => ({ githubToken: token }) },
+      onChanged: {
+        addListener: (listener: (changes: object, area: string) => void) => {
+          notifyTokenChange = () => listener({ githubToken: {} }, 'local');
         },
       },
     },
   });
-  t.after(() => {
-    if (previousBrowser) {
-      Object.defineProperty(globalThis, 'browser', previousBrowser);
-    } else {
-      Reflect.deleteProperty(globalThis, 'browser');
-    }
-  });
 
-  t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = new URL(input instanceof Request ? input.url : input).pathname;
     if (path === '/repos/example/diffy/pulls/7/comments') {
       requests.push({ operation: 'REST' });
@@ -151,18 +138,7 @@ test('review comment loading chooses the API by token and paginates GraphQL thre
     return Response.json({ data: { repository: { pullRequest: { reviewThreads } } } });
   });
 
-  const root = fileURLToPath(new URL('../../../', import.meta.url));
-  const vite = await createServer({
-    root,
-    configFile: false,
-    optimizeDeps: { noDiscovery: true },
-    resolve: { alias: { '@': fileURLToPath(new URL('../../', import.meta.url)) } },
-    server: { middlewareMode: true, hmr: false, ws: false },
-  });
-  t.after(() => vite.close());
-  const { fetchPullRequestReviewComments } = (await vite.ssrLoadModule(
-    '/src/domains/github/review-comments.ts',
-  )) as typeof import('./review-comments');
+  const { fetchPullRequestReviewComments } = await import('./review-comments');
 
   const comments = await fetchPullRequestReviewComments(ref);
   assert.deepEqual(
