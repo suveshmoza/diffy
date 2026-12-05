@@ -87,11 +87,11 @@ export const DiffOverlayHeader = memo(function DiffOverlayHeader({
 
         <div className='flex min-w-0 flex-1 flex-col justify-center gap-0.5'>
           <div className='flex min-w-0 items-center gap-2'>
-            <span className='shrink-0 text-sm leading-snug text-muted-foreground tabular-nums'>
+            <span className='shrink-0 text-xs leading-snug text-muted-foreground tabular-nums'>
               #{pullRequest.number}
             </span>
             <strong
-              className='min-w-0 flex-1 truncate text-sm font-semibold leading-snug'
+              className='min-w-0 flex-1 truncate text-xs font-semibold leading-snug'
               title={pullRequest.title}
             >
               {pullRequest.title}
