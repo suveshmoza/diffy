@@ -9,7 +9,6 @@ import { type GitHubPullRequest, type RateLimitState } from '@/domains/github/ap
 import { isStandaloneOverlay } from '@/domains/overlay/standalone';
 import { getStopReviewLabel } from '@/domains/review/model/publish-review';
 import { useReviewQueueContext } from '@/domains/review/providers/ReviewQueueContext';
-import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/utils';
 
@@ -88,12 +87,9 @@ export const DiffOverlayHeader = memo(function DiffOverlayHeader({
 
         <div className='flex min-w-0 flex-1 flex-col justify-center gap-0.5'>
           <div className='flex min-w-0 items-center gap-2'>
-            <Badge
-              variant='outline'
-              className='shrink-0 border-primary/30 bg-primary/15 text-primary'
-            >
+            <span className='shrink-0 text-sm leading-snug text-muted-foreground tabular-nums'>
               #{pullRequest.number}
-            </Badge>
+            </span>
             <strong
               className='min-w-0 flex-1 truncate text-sm font-semibold leading-snug'
               title={pullRequest.title}
