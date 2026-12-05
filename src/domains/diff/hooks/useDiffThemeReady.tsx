@@ -33,29 +33,23 @@ export async function ensureWorkerDiffTheme(
   }
 }
 
-export function useDiffThemeReady(): boolean {
+export function useDiffThemeReady(enabled: boolean): boolean {
   const diffTheme = useDiffThemeProps();
   const workerPool = useWorkerPool();
   const [isReady, setIsReady] = useState(false);
   const hasPreparedRef = useRef(false);
-  const cancelledRef = useRef(false);
 
   useEffect(() => {
-    if (hasPreparedRef.current) {
+    if (!enabled || hasPreparedRef.current || (DIFF_USE_WORKER_POOL && workerPool == null)) {
       return;
     }
 
-    cancelledRef.current = false;
+    let cancelled = false;
 
     void ensureWorkerDiffTheme(diffTheme.theme, workerPool)
       .catch(() => undefined)
       .finally(() => {
-        if (cancelledRef.current) {
-          return;
-        }
-        // Highlights runs on the main thread (no pool). For shiki-js, wait until
-        // PersistentWorkerPoolShell mounts the pool before marking ready.
-        if (DIFF_USE_WORKER_POOL && workerPool == null) {
+        if (cancelled) {
           return;
         }
         hasPreparedRef.current = true;
@@ -63,9 +57,9 @@ export function useDiffThemeReady(): boolean {
       });
 
     return () => {
-      cancelledRef.current = true;
+      cancelled = true;
     };
-  }, [diffTheme.theme, workerPool]);
+  }, [diffTheme.theme, enabled, workerPool]);
 
   return isReady;
 }

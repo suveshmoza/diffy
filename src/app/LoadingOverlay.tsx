@@ -1,85 +1,67 @@
-import { useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
-import type { LoadProgress } from '@/domains/github/api';
-import { Progress, ProgressLabel, ProgressValue } from '@/shared/ui/progress';
+import { DiffLoadingPane } from '@/domains/diff/components/DiffLoadingPane';
+import {
+  getLoadProgress,
+  subscribeToLoadProgress,
+  type GitHubPullRequestRef,
+} from '@/domains/github/api';
 
 import { ChromeModal } from './ChromeModal';
 
 type LoadingOverlayProps = {
   onClose: () => void;
-  progress?: LoadProgress | null;
-  /** Data is fetched; waiting on theme resolution or viewer mount. */
+  pullRequestRef: GitHubPullRequestRef;
+  title: string;
   opening?: boolean;
 };
 
-function formatProgress(progress: LoadProgress): string {
-  switch (progress.phase) {
-    case 'metadata':
-      return 'Loading metadata…';
-    case 'files':
-      return progress.total > 0
-        ? `Loading files (${progress.loaded}/${progress.total})…`
-        : 'Loading files…';
-    case 'comments':
-      return 'Loading comments…';
-    case 'diff':
-      return 'Loading diff…';
-    case 'building':
-      return 'Building viewer…';
-    default:
-      return 'Loading…';
-  }
-}
+const fileNameWidths = ['53%', '74%', '43%', '62%'] as const;
 
-function progressPercent(progress: LoadProgress): number | null {
-  if (progress.total <= 1) {
-    return null;
-  }
-  return Math.round((progress.loaded / progress.total) * 100);
-}
-
-export function LoadingOverlay({ onClose, progress, opening = false }: LoadingOverlayProps) {
-  const message = progress ? formatProgress(progress) : 'Loading PR…';
-
-  const rawPct = progress ? progressPercent(progress) : null;
-  const [maxPct, setMaxPct] = useState(0);
-
-  if (!progress && !opening) {
-    if (maxPct !== 0) {
-      setMaxPct(0);
-    }
-  } else if (rawPct !== null && rawPct > maxPct) {
-    setMaxPct(rawPct);
-  }
-
-  const displayPct = Math.min(maxPct, 100);
-  const isOpening = opening || displayPct >= 100;
-  const progressValue = isOpening ? 100 : displayPct;
-  const progressLabel = isOpening ? 'Opening diff viewer…' : message;
+export function LoadingOverlay({ onClose, pullRequestRef, title, opening }: LoadingOverlayProps) {
+  const progress = useSyncExternalStore(subscribeToLoadProgress, () =>
+    getLoadProgress(pullRequestRef),
+  );
+  const message = opening
+    ? 'Preparing the diff viewer…'
+    : progress?.phase === 'files'
+      ? 'Loading changed files…'
+      : progress?.phase === 'diff'
+        ? 'Loading the patch…'
+        : 'Loading pull request…';
+  const count =
+    !opening && progress?.phase === 'files' && progress.total > 0
+      ? `${progress.loaded} / ${progress.total} files`
+      : undefined;
 
   return (
     <ChromeModal
-      title={'Loading PR...'}
+      title={title}
       onClose={onClose}
     >
-      <div className='flex h-full min-h-0 items-center justify-center overflow-auto px-6 py-8'>
-        <div className='w-full max-w-lg'>
-          <Progress
-            value={progressValue}
-            className='w-full'
-          >
-            <ProgressLabel className='min-w-0 flex-1 text-left text-[15px] font-normal leading-normal text-foreground'>
-              {progressLabel}
-            </ProgressLabel>
-            <ProgressValue />
-          </Progress>
-
-          {!isOpening ? (
-            <p className='m-0 mt-5 text-center text-sm leading-normal text-muted-foreground'>
-              Large pull requests may take a few seconds.
-            </p>
-          ) : null}
-        </div>
+      <div className='grid min-h-0 min-w-0 md:grid-cols-[16rem_minmax(0,1fr)]'>
+        <aside
+          aria-hidden='true'
+          className='hidden overflow-hidden border-e border-border bg-sidebar px-4 py-4 md:block'
+        >
+          <div className='mb-5 h-2 w-18 rounded-full bg-muted-foreground/20' />
+          {fileNameWidths.map((width) => (
+            <div
+              key={width}
+              className='flex h-8 items-center gap-2.5'
+            >
+              <span className='size-3 shrink-0 rounded-sm border border-muted-foreground/25' />
+              <span
+                className='h-2 rounded-full bg-muted-foreground/15'
+                style={{ width }}
+              />
+            </div>
+          ))}
+        </aside>
+        <DiffLoadingPane
+          message={message}
+          count={count}
+        />
       </div>
     </ChromeModal>
   );

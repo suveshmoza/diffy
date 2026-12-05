@@ -64,21 +64,22 @@ export type RateLimitState = {
 };
 
 export type LoadProgress = {
-  phase: 'metadata' | 'files' | 'comments' | 'diff' | 'building';
+  phase: 'metadata' | 'files' | 'diff';
   loaded: number;
   total: number;
 };
 
-let latestLoadProgress: LoadProgress | null = null;
+const loadProgressByPr = new Map<string, LoadProgress>();
 const loadProgressListeners = new Set<() => void>();
 
-function updateLoadProgress(progress: LoadProgress): void {
-  latestLoadProgress = progress;
+function updateLoadProgress(key: string, progress: LoadProgress | null): void {
+  if (progress) loadProgressByPr.set(key, progress);
+  else loadProgressByPr.delete(key);
   loadProgressListeners.forEach((fn) => fn());
 }
 
-export function getLoadProgress(): LoadProgress | null {
-  return latestLoadProgress;
+export function getLoadProgress(ref: GitHubPullRequestRef): LoadProgress | null {
+  return loadProgressByPr.get(getPullRequestRefPrefix(ref)) ?? null;
 }
 
 export function subscribeToLoadProgress(listener: () => void): () => void {
@@ -183,16 +184,46 @@ export async function fetchPullRequestHeadMeta(
   ref: GitHubPullRequestRef,
 ): Promise<PullRequestHeadMeta> {
   const octokit = await getOctokit();
-  const { data } = await octokit.rest.pulls.get(pullParams(ref));
+  const data = await fetchPullRequestMetadata(ref, octokit);
   return { sha: data.head.sha, title: data.title };
 }
 
 export async function fetchPullRequestDiffData(
   ref: GitHubPullRequestRef,
 ): Promise<PullRequestDiffContent> {
-  const octokit = await getOctokit();
-  const { data: pullRequest } = await octokit.rest.pulls.get(pullParams(ref));
-  return fetchPullRequestDiffDataBody(ref, pullRequest, octokit);
+  const key = getPullRequestRefPrefix(ref);
+  updateLoadProgress(key, { phase: 'metadata', loaded: 0, total: 0 });
+  try {
+    const octokit = await getOctokit();
+    const pullRequest = await fetchPullRequestMetadata(ref, octokit);
+    return await fetchPullRequestDiffDataBody(ref, pullRequest, octokit, key);
+  } finally {
+    updateLoadProgress(key, null);
+  }
+}
+
+const pendingMetadata = new WeakMap<Octokit, Map<string, Promise<GitHubPullRequest>>>();
+
+function fetchPullRequestMetadata(
+  ref: GitHubPullRequestRef,
+  octokit: Octokit,
+): Promise<GitHubPullRequest> {
+  let requests = pendingMetadata.get(octokit);
+  if (!requests) {
+    requests = new Map();
+    pendingMetadata.set(octokit, requests);
+  }
+  const inFlight = requests;
+  const key = getPullRequestRefPrefix(ref);
+  const existing = inFlight.get(key);
+  if (existing) return existing;
+
+  const request = octokit.rest.pulls
+    .get(pullParams(ref))
+    .then(({ data }) => data)
+    .finally(() => inFlight.delete(key));
+  inFlight.set(key, request);
+  return request;
 }
 
 async function getOctokit(): Promise<Octokit> {
@@ -212,25 +243,29 @@ async function fetchPullRequestDiffDataBody(
   ref: GitHubPullRequestRef,
   pullRequest: GitHubPullRequest,
   octokit: Octokit,
+  key: string,
 ): Promise<PullRequestDiffContent> {
   const fileTotal = pullRequest.changed_files;
   const params = { ...pullParams(ref), per_page: 100 };
 
-  updateLoadProgress({ phase: 'files', loaded: 0, total: fileTotal });
-
-  const files = await paginatePullFiles(octokit, params, (loaded) => {
-    updateLoadProgress({ phase: 'files', loaded, total: fileTotal });
+  updateLoadProgress(key, { phase: 'files', loaded: 0, total: fileTotal });
+  let isActive = true;
+  const filesRequest = paginatePullFiles(octokit, params, (loaded) => {
+    if (isActive) updateLoadProgress(key, { phase: 'files', loaded, total: fileTotal });
+  }).then((files) => {
+    if (isActive) updateLoadProgress(key, { phase: 'diff', loaded: 0, total: 0 });
+    return files;
   });
 
-  updateLoadProgress({ phase: 'diff', loaded: 0, total: 1 });
-  const patch = await fetchAggregatePullRequestPatch(ref, octokit, pullRequest, files);
-
-  return {
-    ref,
-    pullRequest,
-    files,
-    patch,
-  };
+  try {
+    const [files, aggregatePatch] = await Promise.all([
+      filesRequest,
+      fetchAggregatePullRequestPatch(ref, octokit, pullRequest),
+    ]);
+    return { ref, pullRequest, files, patch: aggregatePatch ?? buildPatchFromFiles(files) };
+  } finally {
+    isActive = false;
+  }
 }
 
 async function paginatePullFiles(
@@ -275,19 +310,14 @@ async function fetchAggregatePullRequestPatch(
   ref: GitHubPullRequestRef,
   octokit: Octokit,
   pullRequest: GitHubPullRequest,
-  files: GitHubPullRequestFile[],
-): Promise<string> {
-  const fallback = () => buildPatchFromFiles(files);
+): Promise<string | null> {
   const diffParams = {
     ...pullParams(ref),
     mediaType: { format: 'diff' as const },
   };
 
   if (pullRequest.changed_files > GITHUB_MAX_AGGREGATE_DIFF_FILES) {
-    return (
-      (await fetchFullPullRequestDiffWithFallbacks(ref, octokit, diffParams, pullRequest)) ??
-      fallback()
-    );
+    return fetchFullPullRequestDiffWithFallbacks(ref, octokit, diffParams, pullRequest);
   }
 
   try {
@@ -297,10 +327,7 @@ async function fetchAggregatePullRequestPatch(
       throw error;
     }
 
-    return (
-      (await fetchFullPullRequestDiffWithFallbacks(ref, octokit, diffParams, pullRequest)) ??
-      fallback()
-    );
+    return fetchFullPullRequestDiffWithFallbacks(ref, octokit, diffParams, pullRequest);
   }
 }
 

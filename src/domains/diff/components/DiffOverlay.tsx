@@ -39,7 +39,6 @@ import {
 } from '@/domains/diff/hooks/useCodeViewLayoutRefresh';
 import { useCodeViewSelection } from '@/domains/diff/hooks/useCodeViewSelection';
 import { useCodeViewThemeBootstrap } from '@/domains/diff/hooks/useCodeViewThemeBootstrap';
-import { useDiffThemeReady } from '@/domains/diff/hooks/useDiffThemeReady';
 import { usePrefetchImageDiffs } from '@/domains/diff/hooks/useImageDiffSources';
 import { useSidebarLayout } from '@/domains/diff/hooks/useSidebarLayout';
 import {
@@ -96,15 +95,16 @@ import { diffyChromeMapping } from '@/domains/theming/model/diffy-chrome-mapping
 import { useChromeThemeProps } from '@/domains/theming/providers/useChromeThemeProps';
 import { useThemeColorScheme } from '@/domains/theming/providers/useThemeSelection';
 import { IconChevronDown } from '@/shared/icons/Chevron';
-import { IconSpinner } from '@/shared/icons/Spinner';
 import { OverlayPortalProvider } from '@/shared/overlay-portal-context';
 import { cn } from '@/shared/utils';
 
+import { DiffLoadingPane } from './DiffLoadingPane';
 import { DiffOverlayHeader } from './DiffOverlayHeader';
 import { FileTreePanel } from './FileTreePanel';
 
 type DiffOverlayProps = {
   data: PullRequestDiffData;
+  isDiffThemeReady: boolean;
   onClose: () => void;
   onRefresh: () => void;
   refreshGeneration: number;
@@ -113,6 +113,7 @@ type DiffOverlayProps = {
 
 export function DiffOverlay({
   data,
+  isDiffThemeReady,
   onClose,
   onRefresh,
   refreshGeneration,
@@ -328,7 +329,6 @@ export function DiffOverlay({
   );
 
   const isCodeViewHostReady = useCodeViewHostReady(codeViewHostRef);
-  const isDiffThemeReady = useDiffThemeReady();
   const isCodeViewMounted =
     isCodeViewHostReady &&
     isThemeReady &&
@@ -1168,27 +1168,11 @@ export function DiffOverlay({
                             onSelectedLinesChange={handleSelectedLinesChange}
                           />
                         ) : (
-                          <div className='flex h-full items-center justify-center p-6 text-center text-muted-foreground'>
-                            {isBuilding ? (
-                              'Building diff…'
-                            ) : (
-                              <div
-                                className='flex flex-col items-center gap-3'
-                                role='status'
-                                aria-live='polite'
-                                aria-label='Preparing diff viewer'
-                              >
-                                <IconSpinner
-                                  width={48}
-                                  height={48}
-                                  className='animate-spin text-muted-foreground'
-                                />
-                                <p className='text-sm font-medium text-foreground'>
-                                  Preparing diff viewer…
-                                </p>
-                              </div>
-                            )}
-                          </div>
+                          <DiffLoadingPane
+                            message={
+                              isBuilding ? 'Building the diff…' : 'Preparing the diff viewer…'
+                            }
+                          />
                         )}
                       </div>
                       {isBatchMode ? <ReviewDock /> : null}

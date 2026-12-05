@@ -1,16 +1,12 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useStandaloneDocumentTitle } from '@/app/useStandaloneDocumentTitle';
 import { DiffOverlay } from '@/domains/diff/components/DiffOverlay';
+import { useDiffThemeReady } from '@/domains/diff/hooks/useDiffThemeReady';
 import { usePullRequestDiff } from '@/domains/diff/hooks/usePullRequestDiff';
 import { SidebarProvider } from '@/domains/diff/providers/SidebarContext';
 import { refreshPullRequestData } from '@/domains/diff/queries/refresh';
-import {
-  getLoadProgress,
-  getPullRequestRefPrefix,
-  parseGitHubPullRequestUrl,
-  subscribeToLoadProgress,
-} from '@/domains/github/api';
+import { getPullRequestRefPrefix, parseGitHubPullRequestUrl } from '@/domains/github/api';
 import { useThemeControllerReady } from '@/domains/theming/providers/ThemeControllerProvider';
 import { useThemeSource } from '@/domains/theming/providers/useThemeSource';
 import { toErrorMessage } from '@/shared/errors';
@@ -42,13 +38,13 @@ export function App({ pullRequestUrl, onClose }: AppProps) {
   const { activeTheme } = useThemeSource();
   const isResolvedThemeReady =
     isThemeStorageReady && activeTheme.theme != null && themeError === null;
+  const isDiffThemeReady = useDiffThemeReady(isResolvedThemeReady);
 
   useStandaloneDocumentTitle({
     pullRequestTitle: data?.pullRequest.title ?? headMeta?.title,
     fallbackTitle: ref ? getPullRequestRefPrefix(ref) : undefined,
     isReady: data != null && isResolvedThemeReady,
   });
-  const loadProgress = useSyncExternalStore(subscribeToLoadProgress, getLoadProgress);
   const [refreshGeneration, setRefreshGeneration] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -103,16 +99,6 @@ export function App({ pullRequestUrl, onClose }: AppProps) {
     );
   }
 
-  if (!ref) {
-    return (
-      <ErrorOverlay
-        message='Could not parse a GitHub pull request URL from this page.'
-        onRetry={retry}
-        onClose={onClose}
-      />
-    );
-  }
-
   if (data == null) {
     if (isError) {
       return (
@@ -127,7 +113,8 @@ export function App({ pullRequestUrl, onClose }: AppProps) {
     return (
       <LoadingOverlay
         onClose={onClose}
-        progress={loadProgress}
+        pullRequestRef={ref}
+        title={headMeta?.title ?? getPullRequestRefPrefix(ref)}
       />
     );
   }
@@ -146,7 +133,8 @@ export function App({ pullRequestUrl, onClose }: AppProps) {
     return (
       <LoadingOverlay
         onClose={onClose}
-        progress={loadProgress}
+        pullRequestRef={ref}
+        title={data.pullRequest.title}
         opening
       />
     );
@@ -156,6 +144,7 @@ export function App({ pullRequestUrl, onClose }: AppProps) {
     <SidebarProvider>
       <DiffOverlay
         data={data}
+        isDiffThemeReady={isDiffThemeReady}
         onClose={onClose}
         onRefresh={retry}
         refreshGeneration={refreshGeneration}
