@@ -48,6 +48,12 @@ const ANCHOR_RETRY_WINDOW_MS = 15_000;
 const RETRY_INTERVAL_MS = 250;
 const SYNC_DEBOUNCE_MS = 100;
 
+const FILES_CHANGED_PATH = /\/pull\/\d+(?:\/files|\/changes)?\/?$/i;
+const SUBMIT_REVIEW_LABEL = /submit\s*review/i;
+const HEADER_ACTIONS_CLASS = /(^|\s|__)actions(__|\s|$)|Actions|header-actions|PageHeader-actions/i;
+const HEADER_ACTIONS_TEXT =
+  /submit\s*review|open comments|open copilot|reviewers|codeowners|edit title|unsubscribe|preview/i;
+
 let buttonCallbacks: ViewDiffButtonCallbacks | null = null;
 let documentObserver: MutationObserver | null = null;
 let syncTimer: ReturnType<typeof setTimeout> | null = null;
@@ -300,9 +306,9 @@ function getMountedButton(): HTMLButtonElement | null {
 }
 
 function getPrHeaderRoots(): HTMLElement[] {
-  const roots = PR_HEADER_SELECTORS.flatMap((selector) =>
-    Array.from(document.querySelectorAll<HTMLElement>(selector)),
-  );
+  const roots = PR_HEADER_SELECTORS.flatMap((selector) => [
+    ...document.querySelectorAll<HTMLElement>(selector),
+  ]);
   return roots.length > 0 ? roots : [document.body];
 }
 
@@ -328,9 +334,7 @@ function findFilesTabControl(
   }
 
   for (const root of headerRoots) {
-    const controls = Array.from(
-      root.querySelectorAll<HTMLAnchorElement | HTMLButtonElement>('a, button'),
-    );
+    const controls = [...root.querySelectorAll<HTMLAnchorElement | HTMLButtonElement>('a, button')];
     const filesTab = controls.find((control) => isFilesChangedControl(control));
     if (filesTab) {
       return filesTab;
@@ -347,7 +351,7 @@ function isFilesChangedControl(control: HTMLAnchorElement | HTMLButtonElement): 
   }
 
   if (control instanceof HTMLAnchorElement) {
-    return /\/pull\/\d+(?:\/files|\/changes)?\/?$/i.test(control.pathname);
+    return FILES_CHANGED_PATH.test(control.pathname);
   }
 
   return label.includes('changed') || label.includes('files');
@@ -451,7 +455,7 @@ function findHeaderActions(
 }
 
 function findSubmitReviewButton(): HTMLElement | null {
-  const controls = Array.from(document.querySelectorAll<HTMLElement>('button, a'));
+  const controls = [...document.querySelectorAll<HTMLElement>('button, a')];
   return (
     controls.find((control) => {
       const className = typeof control.className === 'string' ? control.className : '';
@@ -461,14 +465,14 @@ function findSubmitReviewButton(): HTMLElement | null {
 
       // New Overview concatenates visible labels (e.g. "Submit reviewReview").
       const label = control.textContent?.replace(/\s+/g, ' ').trim() ?? '';
-      return /submit\s*review/i.test(label);
+      return SUBMIT_REVIEW_LABEL.test(label);
     }) ?? null
   );
 }
 
 function isLikelyHeaderActions(element: HTMLElement): boolean {
   const className = typeof element.className === 'string' ? element.className : '';
-  if (!/(^|\s|__)actions(__|\s|$)|Actions|header-actions|PageHeader-actions/i.test(className)) {
+  if (!HEADER_ACTIONS_CLASS.test(className)) {
     return false;
   }
 
@@ -483,9 +487,7 @@ function isLikelyHeaderActions(element: HTMLElement): boolean {
   }
 
   return (
-    /submit\s*review|open comments|open copilot|reviewers|codeowners|edit title|unsubscribe|preview/i.test(
-      text,
-    ) ||
+    HEADER_ACTIONS_TEXT.test(text) ||
     (className.includes('actions__') && element.querySelector('button') != null)
   );
 }

@@ -71,7 +71,7 @@ export function useCodeViewReviewMutations({
       return;
     }
 
-    const id = setTimeout(() => setNotificationError(null), 6000);
+    const id = setTimeout(setNotificationError, 6000, null);
     return () => clearTimeout(id);
   }, [notificationError]);
 

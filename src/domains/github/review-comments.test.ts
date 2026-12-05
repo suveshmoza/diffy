@@ -11,6 +11,10 @@ const ref = {
   url: 'https://github.com/example/diffy/pull/7',
 };
 
+const REVIEW_THREADS_QUERY = /reviewThreads/;
+const IS_RESOLVED_QUERY = /isResolved/;
+const HUNK_HEADER_PREFIX = /^@@/;
+
 function page<T>(nodes: T[], endCursor: string | null = null) {
   return { nodes, pageInfo: { hasNextPage: endCursor != null, endCursor } };
 }
@@ -114,8 +118,8 @@ test('review comment loading chooses the API by token and paginates GraphQL thre
       });
     }
 
-    assert.match(query, /reviewThreads/);
-    assert.match(query, /isResolved/);
+    assert.match(query, REVIEW_THREADS_QUERY);
+    assert.match(query, IS_RESOLVED_QUERY);
     requests.push({ operation: 'ReviewThreads', after: variables.after });
     if (singlePage) {
       const reviewThreads = page([thread('one-thread', page([comment(1)]))]);
@@ -172,7 +176,7 @@ test('review comment loading chooses the API by token and paginates GraphQL thre
   assert.equal(lastReply?.start_side, 'LEFT');
   assert.equal(lastReply?.start_line, 10);
   assert.equal(lastReply?.original_commit_id, 'reviewed');
-  assert.match(lastReply?.diff_hunk ?? '', /^@@/);
+  assert.match(lastReply?.diff_hunk ?? '', HUNK_HEADER_PREFIX);
   assert.equal(lastReply?.user.login, 'reviewer');
   assert.deepEqual(requests, [
     { operation: 'ReviewThreads', after: null },

@@ -1,5 +1,8 @@
 export type CommentFormat = 'bold' | 'italic' | 'link' | 'code' | 'list' | 'quote' | 'suggestion';
 
+const HTTPS_URL = /^https?:\/\/\S+$/i;
+const SURROUNDED_BY_SPACES = /^ .+ $/;
+
 function fenceFor(text: string, minimum: number): string {
   const lengths = (text.match(/`+/g) ?? []).map(({ length }) => length);
   return '`'.repeat(Math.max(minimum, ...lengths.map((length) => length + 1)));
@@ -28,7 +31,7 @@ export function formatCommentMarkdown(
       break;
     case 'link':
       prefix = '[';
-      if (/^https?:\/\/\S+$/i.test(selected)) {
+      if (HTTPS_URL.test(selected)) {
         suffix = `](${selected.replaceAll('(', '%28').replaceAll(')', '%29')})`;
         selected = 'link text';
       } else {
@@ -41,7 +44,11 @@ export function formatCommentMarkdown(
       selected ||= 'code';
       if (!selected.includes('\n')) {
         prefix = suffix = fenceFor(selected, 1);
-        if (selected.startsWith('`') || selected.endsWith('`') || /^ .+ $/.test(selected)) {
+        if (
+          selected.startsWith('`') ||
+          selected.endsWith('`') ||
+          SURROUNDED_BY_SPACES.test(selected)
+        ) {
           prefix += ' ';
           suffix = ' ' + suffix;
         }

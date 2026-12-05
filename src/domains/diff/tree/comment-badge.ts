@@ -31,11 +31,9 @@ export function buildCommentBadgeCountCss(
     }
   }
 
-  return [...counts.entries()]
-    .map(([count, formattedCount]) => {
-      const titleSuffix = escapeCssString(reviewCommentDecorationTitleSuffix(count));
-      const escapedCount = escapeCssString(formattedCount);
-      return `[data-item-section="decoration"] > span[title$="${titleSuffix}"]::after { content: "${escapedCount}"; }`;
-    })
-    .join('\n');
+  return Array.from(counts.entries(), ([count, formattedCount]) => {
+    const titleSuffix = escapeCssString(reviewCommentDecorationTitleSuffix(count));
+    const escapedCount = escapeCssString(formattedCount);
+    return `[data-item-section="decoration"] > span[title$="${titleSuffix}"]::after { content: "${escapedCount}"; }`;
+  }).join('\n');
 }

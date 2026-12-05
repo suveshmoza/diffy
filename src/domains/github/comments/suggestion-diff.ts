@@ -2,6 +2,8 @@ import { parseDiffFromFile } from '@pierre/diffs';
 
 import type { GitHubPullRequestReviewComment } from '../api';
 
+const HUNK_HEADER = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
+
 type SuggestionRange = {
   startLine: number;
   endLine: number;
@@ -59,7 +61,7 @@ export function readSuggestionOriginal(
   const lines = new Map<number, string>();
   let lineNumber = 0;
   for (const row of hunk.replace(/\r\n/g, '\n').split('\n')) {
-    const header = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(row);
+    const header = HUNK_HEADER.exec(row);
     if (header) {
       lineNumber = Number(header[side === 'LEFT' ? 1 : 2]);
       continue;

@@ -8,11 +8,13 @@ import { defineConfig } from 'wxt';
 /** Stable output path for Pierre's portable highlighter worker (see src/domains/diff/highlighting/worker.ts). */
 const DIFF_WORKER_DEST = 'diff-highlighter-worker.js';
 
+const PIERRE_WEB_COMPONENTS = /@pierre\/(diffs|trees)\/dist\/components\/web-components\.js/;
+
 function tolerateNullCustomElements(): Plugin {
   return {
     name: 'tolerate-null-custom-elements',
     transform(code, id) {
-      if (!/@pierre\/(diffs|trees)\/dist\/components\/web-components\.js/.test(id)) {
+      if (!PIERRE_WEB_COMPONENTS.test(id)) {
         return;
       }
 

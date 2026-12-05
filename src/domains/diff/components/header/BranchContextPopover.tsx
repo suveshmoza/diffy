@@ -91,7 +91,7 @@ function CopyableBranchRow({ label, name }: CopyableBranchRowProps) {
     if (resetTimerRef.current != null) {
       window.clearTimeout(resetTimerRef.current);
     }
-    resetTimerRef.current = window.setTimeout(() => setCopied(false), 750);
+    resetTimerRef.current = window.setTimeout(setCopied, 750, false);
 
     try {
       await navigator.clipboard.writeText(name);

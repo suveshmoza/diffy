@@ -22,6 +22,9 @@ export type RenderGitHubCommentBodyOptions = {
 
 const SuggestionContext = createContext<RenderGitHubCommentBodyOptions>({});
 
+const TRAILING_NEWLINE = /\n$/;
+const CODE_LANGUAGE_CLASS = /(?:lang(?:uage)?-)(\S+)/;
+
 export function renderGitHubCommentBody(
   body: string,
   options?: RenderGitHubCommentBodyOptions,
@@ -198,7 +201,7 @@ function MarkdownCode({
   const { pullRequestRef, suggestionComment, suggestionOriginal, suggestionPath } =
     useContext(SuggestionContext);
   const rawContent = children == null ? '' : String(children);
-  const content = rawContent.replace(/\n$/, '');
+  const content = rawContent.replace(TRAILING_NEWLINE, '');
   const isFenced = language != null || rawContent.includes('\n');
 
   if (!isFenced) {
@@ -291,7 +294,7 @@ function getCodeLanguage(className?: string): string | null {
     return null;
   }
 
-  const match = /(?:lang(?:uage)?-)(\S+)/.exec(className);
+  const match = CODE_LANGUAGE_CLASS.exec(className);
   return match?.[1] ?? null;
 }
 
