@@ -40,9 +40,11 @@ E2E tests follow [WXT’s Playwright guide](https://wxt.dev/guide/essentials/e2e
 Git hooks (Vite+):
 
 - **pre-commit** (`.vite-hooks/pre-commit`) — `vp staged` lint/format on staged files
-- **pre-push** (`.vite-hooks/pre-push`) — `vp test` before a push (unit only)
+- **pre-push** (`.vite-hooks/pre-push`) — `vp test` before a push (unit only; e2e runs in CI)
 
 Enable the dispatcher in each clone with `vp hooks enable` (or `vp config`).
+
+Pull requests run GitHub Actions (`.github/workflows/ci.yml`): `pnpm check` + `pnpm test`, and a separate job that builds the extension and runs `pnpm test:e2e`.
 
 ## Build
 
