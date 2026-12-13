@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.7.1
+
+### Fixes
+
+- Restore CodeView auto-scroll when selecting a file in the file tree
+
+### Chores & Refactoring
+
+- Configure Dependabot for npm dependency updates
+- Update dependencies
+
 ## v1.7.0
 
 ### Features
