@@ -12,8 +12,6 @@ const ref = {
 test('shares PR metadata and starts the patch request before the file list finishes', async ({
   onTestFinished,
 }) => {
-  vi.stubGlobal('browser', {});
-
   const fileList = Promise.withResolvers<Response>();
   const patchResponse = Promise.withResolvers<Response>();
   const patchStarted = Promise.withResolvers<void>();

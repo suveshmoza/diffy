@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 
 import { test, vi } from 'vite-plus/test';
+import { fakeBrowser } from 'wxt/testing/fake-browser';
 
 const ref = {
   owner: 'example',
@@ -54,20 +55,10 @@ function thread(
 }
 
 test('review comment loading chooses the API by token and paginates GraphQL threads and replies', async () => {
-  let token: string | null = 'test-token';
   let singlePage = false;
-  let notifyTokenChange = () => {};
   const requests: Array<{ operation: string; after?: string | null }> = [];
-  vi.stubGlobal('browser', {
-    storage: {
-      local: { get: async () => ({ githubToken: token }) },
-      onChanged: {
-        addListener: (listener: (changes: object, area: string) => void) => {
-          notifyTokenChange = () => listener({ githubToken: {} }, 'local');
-        },
-      },
-    },
-  });
+  // WxtVitest binds `browser` to fakeBrowser — drive storage through that API.
+  await fakeBrowser.storage.local.set({ githubToken: 'test-token' });
 
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = new URL(input instanceof Request ? input.url : input).pathname;
@@ -138,6 +129,8 @@ test('review comment loading chooses the API by token and paginates GraphQL thre
     return Response.json({ data: { repository: { pullRequest: { reviewThreads } } } });
   });
 
+  // Re-evaluate api.ts after fakeBrowser.reset() so the token-change listener is live.
+  vi.resetModules();
   const { fetchPullRequestReviewComments } = await import('./review-comments');
 
   const comments = await fetchPullRequestReviewComments(ref);
@@ -169,8 +162,7 @@ test('review comment loading chooses the API by token and paginates GraphQL thre
   );
   assert.deepEqual(requests, [{ operation: 'ReviewThreads', after: null }]);
 
-  token = null;
-  notifyTokenChange();
+  await fakeBrowser.storage.local.remove('githubToken');
   requests.length = 0;
   assert.deepEqual(await fetchPullRequestReviewComments(ref), [{ id: 900 }]);
   assert.deepEqual(requests, [{ operation: 'REST' }]);

@@ -1,10 +1,16 @@
 import { fileURLToPath } from 'node:url';
 
-import { defineConfig } from 'vite-plus';
+import { defineConfig, lazyPlugins } from 'vite-plus';
 
 import fmt from './.oxfmtrc.json' with { type: 'json' };
 
 export default defineConfig({
+  // WxtVitest is async and pulls in the full WXT runtime — only load it for
+  // Vite/Vitest commands, not for vp lint / fmt / check metadata reads.
+  plugins: lazyPlugins(async () => {
+    const { WxtVitest } = await import('wxt/testing/vitest-plugin');
+    return WxtVitest();
+  }),
   lint: {
     plugins: ['oxc', 'typescript', 'unicorn', 'react', 'react-perf', 'import', 'promise'],
 
@@ -82,8 +88,10 @@ export default defineConfig({
   fmt,
   test: {
     include: ['src/**/*.test.ts'],
+    setupFiles: ['src/test/setup.ts'],
+    // WxtVitest also configures `@` from wxt.config; keep an explicit alias so
+    // resolution stays stable if the plugin is skipped outside Vite commands.
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
-    unstubGlobals: true,
   },
   staged: {
     '*.{ts,tsx,js,jsx,mjs,cjs}': ['vp lint --fix', 'vp fmt --no-error-on-unmatched-pattern'],

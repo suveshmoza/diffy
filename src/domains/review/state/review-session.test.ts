@@ -4,7 +4,6 @@ import { test, vi } from 'vite-plus/test';
 
 test('restores local drafts after the review session is recreated and clears only the draft requested', async () => {
   const values = new Map<string, string>();
-  vi.stubGlobal('browser', {});
   vi.stubGlobal('localStorage', {
     getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, body: string) => values.set(key, body),

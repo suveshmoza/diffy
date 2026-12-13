@@ -1,0 +1,4 @@
+#!/bin/sh
+
+# Keep the push gate focused on behavior; pre-commit already runs lint/format on staged files.
+vp test

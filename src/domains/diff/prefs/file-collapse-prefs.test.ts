@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 
-import { test, vi } from 'vite-plus/test';
+import { test } from 'vite-plus/test';
+import { fakeBrowser } from 'wxt/testing/fake-browser';
 
 import {
   createFileCollapseMatcher,
@@ -60,23 +61,15 @@ test('only collapses files matched by rules still present in the editor', () => 
 });
 
 test('imports previous defaults into the editor and preserves explicit deletions', async () => {
-  let stored: Record<string, unknown> = {};
-  vi.stubGlobal('browser', {
-    storage: {
-      sync: {
-        get: async (key: string) => ({ [key]: stored[key] }),
-        set: async (values: Record<string, unknown>) => {
-          stored = { ...stored, ...values };
-        },
-      },
-    },
-  });
-
   assert.deepEqual(await readFileCollapsePrefs(), DEFAULT_FILE_COLLAPSE_PREFS);
   const prefs = { patterns: 'generated/\n!go.mod' };
-  stored.fileCollapsePrefs = { collapseLockfiles: false, patterns: prefs.patterns };
+  await fakeBrowser.storage.sync.set({
+    fileCollapsePrefs: { collapseLockfiles: false, patterns: prefs.patterns },
+  });
   assert.deepEqual(await readFileCollapsePrefs(), prefs);
-  stored.fileCollapsePrefs = { collapseDependencyFiles: true, patterns: prefs.patterns };
+  await fakeBrowser.storage.sync.set({
+    fileCollapsePrefs: { collapseDependencyFiles: true, patterns: prefs.patterns },
+  });
   const migrated = await readFileCollapsePrefs();
   assert.equal(migrated.patterns, `${DEFAULT_FILE_COLLAPSE_PREFS.patterns}\n\n${prefs.patterns}`);
   assert.equal(createFileCollapseMatcher(migrated)('go.mod'), false);
@@ -84,7 +77,10 @@ test('imports previous defaults into the editor and preserves explicit deletions
 
   await writeFileCollapsePrefs(prefs);
   assert.deepEqual(await readFileCollapsePrefs(), prefs);
-  assert.deepEqual(stored.fileCollapsePrefs, prefs);
+  assert.deepEqual(
+    (await fakeBrowser.storage.sync.get('fileCollapsePrefs')).fileCollapsePrefs,
+    prefs,
+  );
   await writeFileCollapsePrefs({ patterns: '' });
   assert.deepEqual(await readFileCollapsePrefs(), { patterns: '' });
   assert.equal(createFileCollapseMatcher(await readFileCollapsePrefs())('go.mod'), false);

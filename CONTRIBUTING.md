@@ -29,10 +29,17 @@ Use `vpr` to invoke the WXT scripts for development, builds, and packaging.
 
 ```bash
 vpr check  # Format, lint, and TypeScript checks
-vp test       # Vitest suite
+vp test    # Vitest unit suite (WxtVitest + fake-browser)
 ```
 
-If your clone still uses Husky, run `vp hooks enable --replace-husky` once to switch to the Vite+ pre-commit hook.
+Unit tests use [WXT’s Vitest plugin](https://wxt.dev/guide/essentials/unit-testing.html) (`WxtVitest`) so `browser` is the in-memory `@webext-core/fake-browser`. Prefer `fakeBrowser.storage` / `fakeBrowser.reset()` over stubbing the `browser` global.
+
+Git hooks (Vite+):
+
+- **pre-commit** (`.vite-hooks/pre-commit`) — `vp staged` lint/format on staged files
+- **pre-push** (`.vite-hooks/pre-push`) — `vp test` before a push
+
+Enable the dispatcher in each clone with `vp hooks enable` (or `vp config`).
 
 ## Build
 
@@ -85,10 +92,11 @@ diffy/
 │   ├── entrypoints/     # background, github-pr.content, overlay, popup
 │   ├── modules/         # WXT modules (shiki-pruner)
 │   ├── shared/          # Shared UI and utilities
+│   ├── test/            # Vitest setup (fakeBrowser.reset)
 │   └── types/
 ├── patches/             # pnpm patchedDependencies (@pierre/trees)
-├── vite.config.ts      # Vite+ checks and staged-file rules
-└── wxt.config.ts       # Extension entrypoints, manifest, and build hooks
+├── vite.config.ts       # Vite+ checks, WxtVitest, staged-file rules
+└── wxt.config.ts        # Extension entrypoints, manifest, and build hooks
 ```
 
 ## Syntax highlighting languages
