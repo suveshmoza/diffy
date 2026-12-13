@@ -33,7 +33,15 @@ export default defineConfig({
       },
     },
 
-    ignorePatterns: ['.output', '.wxt', 'dist', 'node_modules'],
+    ignorePatterns: [
+      '.output',
+      '.wxt',
+      'dist',
+      'node_modules',
+      'test-results',
+      'playwright-report',
+      'blob-report',
+    ],
 
     jsPlugins: ['@e18e/eslint-plugin'],
     rules: {
@@ -74,8 +82,16 @@ export default defineConfig({
 
     overrides: [
       {
-        files: ['wxt.config.ts', 'vite.config.ts'],
+        files: ['wxt.config.ts', 'vite.config.ts', 'playwright.config.ts', 'e2e/**/*.{ts,tsx}'],
         env: { node: true },
+      },
+      {
+        // Playwright fixtures use `async ({}, use) =>` / a `use` callback — not React hooks.
+        files: ['e2e/**/*.{ts,tsx}'],
+        rules: {
+          'eslint/no-empty-pattern': 'off',
+          'react-hooks/rules-of-hooks': 'off',
+        },
       },
       {
         files: ['**/*.{jsx,tsx}'],

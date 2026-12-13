@@ -28,16 +28,19 @@ Load the Chrome development build from `dist/chrome-mv3-dev`. The Chrome product
 Use `vpr` to invoke the WXT scripts for development, builds, and packaging.
 
 ```bash
-vpr check  # Format, lint, and TypeScript checks
-vp test    # Vitest unit suite (WxtVitest + fake-browser)
+vpr check     # Format, lint, and TypeScript checks
+vp test       # Vitest unit suite (WxtVitest + fake-browser)
+pnpm build && pnpm test:e2e   # Playwright extension smoke (needs dist/chrome-mv3)
 ```
 
 Unit tests use [WXT’s Vitest plugin](https://wxt.dev/guide/essentials/unit-testing.html) (`WxtVitest`) so `browser` is the in-memory `@webext-core/fake-browser`. Prefer `fakeBrowser.storage` / `fakeBrowser.reset()` over stubbing the `browser` global.
 
+E2E tests follow [WXT’s Playwright guide](https://wxt.dev/guide/essentials/e2e-testing.html): load the unpacked build from `dist/chrome-mv3` and exercise the popup. Install the browser once with `pnpm exec playwright install chromium`.
+
 Git hooks (Vite+):
 
 - **pre-commit** (`.vite-hooks/pre-commit`) — `vp staged` lint/format on staged files
-- **pre-push** (`.vite-hooks/pre-push`) — `vp test` before a push
+- **pre-push** (`.vite-hooks/pre-push`) — `vp test` before a push (unit only)
 
 Enable the dispatcher in each clone with `vp hooks enable` (or `vp config`).
 
@@ -86,6 +89,7 @@ To remove the extension, use **Remove** on the extension card (Chrome) or reload
 
 ```text
 diffy/
+├── e2e/                 # Playwright extension smoke tests
 ├── src/
 │   ├── app/             # Overlay React composition root
 │   ├── domains/         # Feature slices (code-view, diff, github, review, theming, …)
@@ -95,6 +99,7 @@ diffy/
 │   ├── test/            # Vitest setup (fakeBrowser.reset)
 │   └── types/
 ├── patches/             # pnpm patchedDependencies (@pierre/trees)
+├── playwright.config.ts # Extension e2e runner
 ├── vite.config.ts       # Vite+ checks, WxtVitest, staged-file rules
 └── wxt.config.ts        # Extension entrypoints, manifest, and build hooks
 ```

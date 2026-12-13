@@ -21,6 +21,7 @@
     "lint:fix": "vp lint --fix",
     "check": "vp check && tsc --noEmit",
     "test": "vp test",
+    "test:e2e": "playwright test",
     "verify": "pnpm check && pnpm test"
   },
   "dependencies": {
@@ -50,6 +51,7 @@
   },
   "devDependencies": {
     "@e18e/eslint-plugin": "^0.8.1",
+    "@playwright/test": "^1.66.0",
     "@types/chrome": "0.3.10",
     "@types/node": "^26.6.11",
     "@types/react": "19.3.3",
