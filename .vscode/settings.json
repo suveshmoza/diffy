@@ -9,5 +9,8 @@
   },
   "js/ts.experimental.useTsgo": true,
   "oxc.disableNestedConfig": true,
-  "oxc.fmt.disableNestedConfig": true
+  "oxc.fmt.disableNestedConfig": true,
+  "[github-actions-workflow]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  }
 }
