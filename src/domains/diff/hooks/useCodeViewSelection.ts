@@ -60,6 +60,16 @@ export function useCodeViewSelection({
   const [selectedLines, setSelectedLines] = useState<CodeViewLineSelection | null>(null);
   const [hoveredThreadSelection, setHoveredThreadSelection] =
     useState<CodeViewLineSelection | null>(null);
+  const codeViewItemsRef = useRef(codeViewItems);
+  const isCodeViewMountedRef = useRef(isCodeViewMounted);
+
+  useEffect(() => {
+    codeViewItemsRef.current = codeViewItems;
+  }, [codeViewItems]);
+
+  useEffect(() => {
+    isCodeViewMountedRef.current = isCodeViewMounted;
+  }, [isCodeViewMounted]);
 
   useEffect(() => {
     selectedLinesRef.current = selectedLines;
@@ -73,18 +83,19 @@ export function useCodeViewSelection({
     (path: string) => {
       setSelectedPath(path);
       const viewer = viewerRef.current;
-      if (!isCodeViewMounted || !codeViewItems || !viewer) {
+      const items = codeViewItemsRef.current;
+      if (!isCodeViewMountedRef.current || !items || !viewer) {
         pendingTreeSelection.current = path;
         return;
       }
 
-      const file = codeViewItems.fileByPath.get(path);
+      const file = items.fileByPath.get(path);
       if (!file) {
         return;
       }
 
       bumpImageDiffPriority(pullRequestRef, pullRequest, file);
-      const id = getCodeViewItemIdForFile(file, codeViewItems.diffPathSet);
+      const id = getCodeViewItemIdForFile(file, items.diffPathSet);
       viewer.scrollTo({
         type: 'item',
         id,
@@ -96,7 +107,7 @@ export function useCodeViewSelection({
         closeSidebar();
       }
     },
-    [closeSidebar, codeViewItems, isCodeViewMounted, pullRequest, pullRequestRef, viewerRef],
+    [closeSidebar, pullRequest, pullRequestRef, viewerRef],
   );
 
   useEffect(() => {

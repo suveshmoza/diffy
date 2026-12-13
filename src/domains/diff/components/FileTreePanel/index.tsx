@@ -85,19 +85,23 @@ export function FileTreePanel({
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
   const isProgrammaticSelectionRef = useRef(false);
-  const handleSelectionChange = useCallback(
-    (selectedPaths: readonly string[]) => {
-      if (isProgrammaticSelectionRef.current) {
-        return;
-      }
+  // useFileTree freezes options (including onSelectionChange) at mount. The panel
+  // mounts as soon as PR files exist, often before CodeView is ready, so keep the
+  // latest onSelectPath behind a ref for the frozen callback to call.
+  const onSelectPathRef = useRef(onSelectPath);
+  useEffect(() => {
+    onSelectPathRef.current = onSelectPath;
+  }, [onSelectPath]);
+  const handleSelectionChange = useCallback((selectedPaths: readonly string[]) => {
+    if (isProgrammaticSelectionRef.current) {
+      return;
+    }
 
-      const nextPath = selectedPaths[0];
-      if (nextPath) {
-        onSelectPath(nextPath);
-      }
-    },
-    [onSelectPath],
-  );
+    const nextPath = selectedPaths[0];
+    if (nextPath) {
+      onSelectPathRef.current(nextPath);
+    }
+  }, []);
 
   const renderRowDecoration = useCallback((context: FileTreeRowDecorationContext) => {
     return annotationsByPathRef.current.get(context.item.path) ?? null;
