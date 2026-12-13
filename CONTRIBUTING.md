@@ -44,7 +44,7 @@ Git hooks (Vite+):
 
 Enable the dispatcher in each clone with `vp hooks enable` (or `vp config`).
 
-Pull requests run GitHub Actions (`.github/workflows/ci.yml`): `pnpm check` + `pnpm test`, and a separate job that builds the extension and runs `pnpm test:e2e`.
+Pull requests run GitHub Actions (`.github/workflows/ci.yml`): `pnpm check` + `pnpm test`, and a separate job that builds the extension and runs `pnpm test:e2e`. Workflows are also audited by [zizmor](https://docs.zizmor.sh/) (`.github/workflows/zizmor.yml`).
 
 ## Build
 
