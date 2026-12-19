@@ -35,7 +35,7 @@
     "@pierre/trees": "1.1.1",
     "@shikijs/themes": "^4.6.0",
     "@tailwindcss/vite": "^4.3.5",
-    "@tanstack/react-query": "^5.108.5",
+    "@tanstack/react-query": "^5.108.7",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "github-markdown-css": "^5.9.0",
