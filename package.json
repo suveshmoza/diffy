@@ -59,7 +59,7 @@
     "@wxt-dev/auto-icons": "^2.0.0",
     "@wxt-dev/module-react": "^1.2.2",
     "patch-package": "^8.0.1",
-    "shiki": "^4.6.0",
+    "shiki": "^4.6.1",
     "typescript": "7.0.2",
     "vite": "catalog:",
     "vite-plus": "1.9.0",
