@@ -83,10 +83,10 @@ importers:
     devDependencies:
       '@e18e/eslint-plugin':
         specifier: ^0.8.1
-        version: 0.8.1(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))(oxlint@1.98.0(vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.0)(typescript@7.0.2)(yaml@2.9.1)))
+        version: 0.8.1(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))(oxlint@1.98.0(vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(typescript@7.0.2)(yaml@2.9.1)))
       '@playwright/test':
-        specifier: ^1.66.0
-        version: 1.66.0
+        specifier: ^1.66.1
+        version: 1.66.1
       '@types/chrome':
         specifier: 0.3.10
         version: 0.3.10
@@ -119,7 +119,7 @@ importers:
         version: '@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.12)(jiti@2.7.0)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(yaml@2.9.1)'
       vite-plus:
         specifier: 1.11.1
-        version: 1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.0)(typescript@7.0.2)(yaml@2.9.1)
+        version: 1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(typescript@7.0.2)(yaml@2.9.1)
       web-ext:
         specifier: ^10.10.0
         version: 10.10.0(jiti@2.7.0)(supports-color@7.2.0)
@@ -1010,8 +1010,8 @@ packages:
   '@pinojs/redact@0.4.0':
     resolution: {integrity: sha512-k2ENnmBugE/rzQfEcdWHcCY+/FM3VLzH9cYEsbdsoqrvzAKRhUZeRNhAZvB8OitQJ1TBed3yqWtdjzS6wJKBwg==}
 
-  '@playwright/test@1.66.0':
-    resolution: {integrity: sha512-P+EWb/ZNUIcVi5ohPAEZaNk1udV7Q+aW+AuQ4P2QKKOrU90AGjBL4TV0zZKNTON7KkEX6i7OQJisgwIqfozbAw==}
+  '@playwright/test@1.66.1':
+    resolution: {integrity: sha512-JDVkFvGJAOGyod8pCw6ts/Xz/IWaL0zo9VFLMRwZhrHocq2jEohmLJo1urZBTISHj2OGodaJX9y+O5Jpi85TgA==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -3529,13 +3529,13 @@ packages:
     resolution: {integrity: sha512-nDywThFk1i4BQK4twPQ6TA4RT8bDY96yeuCVBWL3ePARCiEKDRSrNGbFIgUJpLp+XeIR65v8ra7WuJOFUBtkMA==}
     engines: {node: '>=8'}
 
-  playwright-core@1.66.0:
-    resolution: {integrity: sha512-VjAtmvoI0E5oNYeas7l4sVNybr2Q0fW67YLQGdXQgYvG4YV2DivtSDRaKnVuJuRYhqE6lBs/Mbq7B0FELupSjA==}
+  playwright-core@1.66.1:
+    resolution: {integrity: sha512-lP5efAl+gYWinAxY57w9Nmrx84KG5xTxwNkMp+wygEFVXHLLjSIoVqRqW0DgJlLcTdr4qOKjyiyMb3tLHxJBAg==}
     engines: {node: '>=20'}
     hasBin: true
 
-  playwright@1.66.0:
-    resolution: {integrity: sha512-GG19jftmeefQi14e+ovv4xQP+ZSZubqV7ZMcszvP27vE9Ke2SX/RlwmToHvq+IWCTZnidHuEWgdG3j8tqgwTfg==}
+  playwright@1.66.1:
+    resolution: {integrity: sha512-dc9JMi1mUPTn0lNKkxLZQBFbFV3pU2xJjjCKx6mNi20ipII36WjWGsf+Yh/J7HrL5dxl4QtR3G892K/FLabMPw==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -4662,14 +4662,14 @@ snapshots:
 
   '@dotenvx/primitives@0.8.0': {}
 
-  '@e18e/eslint-plugin@0.8.1(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))(oxlint@1.98.0(vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.0)(typescript@7.0.2)(yaml@2.9.1)))':
+  '@e18e/eslint-plugin@0.8.1(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))(oxlint@1.98.0(vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(typescript@7.0.2)(yaml@2.9.1)))':
     dependencies:
       empathic: 2.1.0
       module-replacements: 3.5.0
       verkit: 0.4.1
     optionalDependencies:
       eslint: 9.39.4(jiti@2.7.0)(supports-color@7.2.0)
-      oxlint: 1.98.0(vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.0)(typescript@7.0.2)(yaml@2.9.1))
+      oxlint: 1.98.0(vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(typescript@7.0.2)(yaml@2.9.1))
 
   '@emnapi/runtime@1.11.3':
     dependencies:
@@ -5151,9 +5151,9 @@ snapshots:
 
   '@pinojs/redact@0.4.0': {}
 
-  '@playwright/test@1.66.0':
+  '@playwright/test@1.66.1':
     dependencies:
-      playwright: 1.66.0
+      playwright: 1.66.1
 
   '@pnpm/config.env-replace@1.1.0': {}
 
@@ -7538,7 +7538,7 @@ snapshots:
       string-width: 7.2.0
       strip-ansi: 7.2.0
 
-  oxfmt@0.83.0(vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.0)(typescript@7.0.2)(yaml@2.9.1)):
+  oxfmt@0.83.0(vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(typescript@7.0.2)(yaml@2.9.1)):
     dependencies:
       tinypool: 2.2.0
     optionalDependencies:
@@ -7561,9 +7561,9 @@ snapshots:
       '@oxfmt/binding-win32-arm64-msvc': 0.83.0
       '@oxfmt/binding-win32-ia32-msvc': 0.83.0
       '@oxfmt/binding-win32-x64-msvc': 0.83.0
-      vite-plus: 1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.0)(typescript@7.0.2)(yaml@2.9.1)
+      vite-plus: 1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(typescript@7.0.2)(yaml@2.9.1)
 
-  oxlint@1.98.0(vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.0)(typescript@7.0.2)(yaml@2.9.1)):
+  oxlint@1.98.0(vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(typescript@7.0.2)(yaml@2.9.1)):
     optionalDependencies:
       '@oxlint/binding-android-arm-eabi': 1.98.0
       '@oxlint/binding-android-arm64': 1.98.0
@@ -7584,7 +7584,7 @@ snapshots:
       '@oxlint/binding-win32-arm64-msvc': 1.98.0
       '@oxlint/binding-win32-ia32-msvc': 1.98.0
       '@oxlint/binding-win32-x64-msvc': 1.98.0
-      vite-plus: 1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.0)(typescript@7.0.2)(yaml@2.9.1)
+      vite-plus: 1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(typescript@7.0.2)(yaml@2.9.1)
 
   p-limit@2.3.0:
     dependencies:
@@ -7727,11 +7727,11 @@ snapshots:
     dependencies:
       find-up: 3.0.0
 
-  playwright-core@1.66.0: {}
+  playwright-core@1.66.1: {}
 
-  playwright@1.66.0:
+  playwright@1.66.1:
     dependencies:
-      playwright-core: 1.66.0
+      playwright-core: 1.66.1
 
   pngjs@7.0.0: {}
 
@@ -8423,7 +8423,7 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.4
 
-  vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.0)(typescript@7.0.2)(yaml@2.9.1):
+  vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(typescript@7.0.2)(yaml@2.9.1):
     dependencies:
       '@oxc-project/runtime': 0.163.0
       '@oxc-project/types': 0.163.0
@@ -8435,8 +8435,8 @@ snapshots:
       '@vitest/snapshot': 5.1.2
       '@vitest/spy': 5.1.2
       '@vitest/utils': 5.1.2
-      oxfmt: 0.83.0(vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.0)(typescript@7.0.2)(yaml@2.9.1))
-      oxlint: 1.98.0(vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.0)(typescript@7.0.2)(yaml@2.9.1))
+      oxfmt: 0.83.0(vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(typescript@7.0.2)(yaml@2.9.1))
+      oxlint: 1.98.0(vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(typescript@7.0.2)(yaml@2.9.1))
       tsrs: 7.1.0-rc.5
       vite: '@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.12)(jiti@2.7.0)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(yaml@2.9.1)'
       vitest: 5.1.2(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.12)(jiti@2.7.0)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(yaml@2.9.1))
@@ -8449,7 +8449,7 @@ snapshots:
       '@voidzero-dev/vite-plus-linux-x64-musl': 1.11.1
       '@voidzero-dev/vite-plus-win32-arm64-msvc': 1.11.1
       '@voidzero-dev/vite-plus-win32-x64-msvc': 1.11.1
-      playwright: 1.66.0
+      playwright: 1.66.1
     transitivePeerDependencies:
       - '@arethetypeswrong/core'
       - '@astrojs/compiler-rs'
