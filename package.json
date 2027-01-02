@@ -54,7 +54,7 @@
     "@playwright/test": "^1.66.1",
     "@types/chrome": "0.3.10",
     "@types/node": "^26.6.12",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@wxt-dev/auto-icons": "^2.0.0",
     "@wxt-dev/module-react": "^1.2.2",
